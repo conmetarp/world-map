@@ -48,7 +48,7 @@ h1{font:600 22px/1.05 'Barlow Condensed',Barlow,sans-serif;margin:0;letter-spaci
 .ct.cap b{width:.92em;height:.92em;background:#1d1a16;border:.15em solid #fff;box-shadow:0 0 0 .08em #1d1a16;position:relative}
 .ct.cap b::after{content:'';position:absolute;inset:.15em;border-radius:50%;background:#fff}
 .ct.cap{font-weight:700;font-size:calc(var(--cs,1)*13px);transform:translate(-.55em,-50%)}
-#map.zc .ct{display:none}#map.zx .pn{display:none}
+#map.zc .ct{display:none}#map.zcm .ct:not(.cap){display:none}.dc{visibility:hidden}
 #map.nonat .nl,#map.nonat .ct,#map.nonat .natc{display:none}
 .pn{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;transform-origin:center;line-height:1;opacity:.78;
  text-shadow:0 0 2px rgba(255,255,255,.55),0 0 4px rgba(255,255,255,.35);color:#5b5246;font-family:Barlow,sans-serif;font-size:calc(var(--ls,1)*12px)}
@@ -329,13 +329,25 @@ function spreadNames(){const k=2**map.getZoom()*4;document.querySelectorAll('.pn
   const fs=parseFloat(getComputedStyle(el).fontSize),n=el.textContent.length;
   const ls=Math.max(fs*.08,Math.min(fs*.7,(el.dataset.span*k-w)/(n-1)));
   el.style.letterSpacing=ls+'px';el.style.paddingLeft=ls+'px'})}
-function setNames(on){$('lblbtn').setAttribute('aria-pressed',on);$('map').classList.toggle('nolbl',!on);store.set('names',on?'1':'0')}
+function setNames(on){$('lblbtn').setAttribute('aria-pressed',on);$('map').classList.toggle('nolbl',!on);store.set('names',on?'1':'0');declutter()}
 $('lblbtn').onclick=()=>setNames($('lblbtn').getAttribute('aria-pressed')!=='true');
 setNames(store.get('names')!=='0');
 // label size follows how wide the world is on screen (1 = world drawn 1440 px wide)
-// labels are printed onto the map like an atlas: they grow and shrink with it, and each kind disappears once it gets too small to read
-const LREF=1.5;const nameZoom=()=>{const k=2**map.getZoom()*4,ls=k/LREF,m=$('map');m.style.setProperty('--ls',ls.toFixed(4));m.style.setProperty('--cs',ls.toFixed(4));
-  m.classList.toggle('zl',ls<.6);m.classList.toggle('zt',ls<.42);m.classList.toggle('zx',ls<.22);m.classList.toggle('zc',ls<.6);requestAnimationFrame(spreadNames)};
+// web-map style labels: text keeps one readable size; detail is revealed as you zoom in (capitals before towns,
+// big features before small ones), and labels that would collide are hidden by priority (declutter)
+const nameZoom=()=>{const k=2**map.getZoom()*4,m=$('map'),ph=innerWidth<=600;m.style.setProperty('--ls',ph?'.68':'.8');m.style.setProperty('--cs',ph?'.9':'1');
+  m.classList.toggle('zl',k<1.6);m.classList.toggle('zt',k<.7);m.classList.toggle('zx',false);m.classList.toggle('zc',k<.7);m.classList.toggle('zcm',k<2.2);
+  requestAnimationFrame(()=>{spreadNames();declutter()})};
+const PRI=[['.nl',0],['.ct.cap',1],['.pn.continent',2],['.pn.ocean',3],['.pn.region',4],['.pn.isle-big',4],['.pn.sea',5],['.pn.range',6],['.ct:not(.cap)',7],
+  ['.pn.plain',8],['.pn.lake',9],['.pn.isles',10],['.pn.sea-s',11],['.pn.isle',12],['.pn.river',13]];
+var dcT=0;function declutter(){cancelAnimationFrame(dcT);dcT=requestAnimationFrame(()=>{const vw=innerWidth,vh=innerHeight,items=[];
+  document.querySelectorAll('.dc').forEach(e=>e.classList.remove('dc'));
+  PRI.forEach(([q,p])=>document.querySelectorAll(q).forEach(e=>{if(!e.offsetParent)return;const r=e.getBoundingClientRect();
+    if(r.right<-50||r.left>vw+50||r.bottom<-50||r.top>vh+50||!r.width)return;items.push([p,r,e])}));
+  items.sort((a,b)=>a[0]-b[0]);const kept=[];
+  for(const [p,r,e] of items){const hit=kept.some(k=>r.left<k.right+3&&r.right>k.left-3&&r.top<k.bottom+2&&r.bottom>k.top-2);
+    if(hit)e.classList.add('dc');else kept.push(r)}})}
+map.on('moveend',declutter);
 map.on('zoomend',nameZoom);addEventListener('resize',nameZoom);nameZoom();
 if(document.fonts)document.fonts.ready.then(spreadNames);
 // ---- nations (published from the private nations editor; grid 1440x683, sparse run-length rows)
@@ -369,12 +381,12 @@ function natRender(d){const GW=1440,GH=683,TS=2,ns=d.nations||[],idx={};ns.forEa
   cx.putImageData(img,0,0);
   natOv.forEach(o=>o.remove());natOv=[-1,0,1].map(i=>new NatOverlay('',[[-H,i*W],[0,(i+1)*W]],{interactive:false}).addTo(map));
   natOv.forEach(o=>{const c=o._image;if(c)c.getContext('2d').drawImage(cv,0,0)});natMarks()}
-function natImage(src){natOv.forEach(o=>o.remove());natOv=[-1,0,1].map(i=>L.imageOverlay(src,[[-H,i*W],[0,(i+1)*W]],{interactive:false,className:'natc natlo',pane:'natp'}).addTo(map));natMarks();
+function natImage(src){natOv.forEach(o=>o.remove());natOv=[-1,0,1].map(i=>L.imageOverlay(src,[[-H,i*W],[0,(i+1)*W]],{interactive:false,className:'natc natlo',pane:'natp'}).addTo(map));natMarks();declutter();
   hiReady.then(()=>hiOK&&fetch('tiles/nations/index.json').then(r=>r.ok?r.json():null).then(a=>{if(!a)return;
     natOv.push(new WrapTiles('',tileOpt({dir:'nations',pane:'natp',className:'natc',have:new Set(a)})).addTo(map));$('map').classList.add('nathi')}).catch(()=>{}))}
 function natMarks(){natG.clearLayers();if(!natData)return;const k=2**map.getZoom()*4;
   (natData.nations||[]).forEach(n=>{const lb=n.label||{};const txt=lb.style==='title'?n.name:String(n.name).toUpperCase();
-    const fs=(+lb.size||22)*k/1.1;if(fs<5)return;
+    const fs=+lb.size||22;
     [-1,0,1].forEach(i=>{L.marker([-lb.y*4,lb.x*4+i*W],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],
       html:`<span class="nl" data-nspan="${+lb.span||0}" style="font-size:${fs.toFixed(1)}px;transform:translate(-50%,-50%) rotate(${+lb.a||0}deg)">${esc(txt)}</span>`})}).addTo(natG);
       (n.cities||[]).forEach(c=>L.marker([-c.y*4,c.x*4+i*W],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],
@@ -387,9 +399,9 @@ function natKey(d){const fm=v=>v>=1e6?(v/1e6).toFixed(2)+'M':Math.round(v).toLoc
     return `<tr><td><i style="background:${esc(n.color)}"></i>${esc(n.name)}</td><td>${cap?esc(cap.name):'–'}</td><td class="n">${a?fm(a)+' sq mi<small>'+fm(a*2.589988)+' km²</small>':'–'}</td></tr>`});
   $('ntab').tBodies[0].innerHTML=rows.join('');$('natkey').hidden=false}
 fetch('nations.json').then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.nations)&&d.nations.length){natData=d;natKey(d);if(d.image)natImage(d.image);else natRender(d)}else $('natbtn').hidden=true}).catch(()=>{$('natbtn').hidden=true});
-function setNats(on){$('natbtn').setAttribute('aria-pressed',on);$('map').classList.toggle('nonat',!on);store.set('nats',on?'1':'0')}
+function setNats(on){$('natbtn').setAttribute('aria-pressed',on);$('map').classList.toggle('nonat',!on);store.set('nats',on?'1':'0');declutter()}
 $('natbtn').onclick=()=>setNats($('natbtn').getAttribute('aria-pressed')!=='true');setNats(store.get('nats')!=='0');
-map.on('zoomend',natMarks);
+map.on('zoomend',()=>{natMarks();declutter()});
 // ---- layers, 3 copies so the world wraps east-west
 const cache={};let overlays=[],cur=null,pin=null,pinMs=[];
 async function getURL(k){
