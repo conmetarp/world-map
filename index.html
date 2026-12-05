@@ -24,6 +24,10 @@ body{background:var(--sea);color:var(--ink);font:15px/1.4 Barlow,system-ui,sans-
 .card{background:var(--card);border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.18),0 8px 24px rgba(0,0,0,.12);border:1px solid var(--line)}
 #ui{position:absolute;z-index:1000;top:12px;left:12px;width:300px;display:flex;flex-direction:column;gap:10px;max-height:calc(100% - 24px)}
 #head{padding:12px 14px 10px}
+.hhead{display:flex;align-items:flex-start;gap:8px}.ht1{flex:1}
+#laybtn{min-height:36px;min-width:40px;font-size:20px;line-height:1;padding:0}
+#curl{display:none;margin:2px 0 0;font-weight:600;font-size:13px}
+#head.min #laybody{display:none}#head.min .by{margin-bottom:0}#head.min #curl{display:block}
 h1{font:600 22px/1.05 'Barlow Condensed',Barlow,sans-serif;margin:0;letter-spacing:.2px}
 .by{margin:2px 0 8px;font-size:13px;color:var(--mute)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -105,7 +109,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media(max-width:600px){
  #ui{left:8px;right:8px;top:8px;width:auto}
  #head{padding:10px 12px}
- h1{font-size:19px;margin-bottom:6px}
+ h1{font-size:19px;margin-bottom:2px}
  .seg{grid-template-columns:repeat(5,1fr)}.seg .wide{grid-column:auto}
  .seg button{text-align:center;font-size:13px;padding:4px}
  .seg button small{display:none}
@@ -127,8 +131,10 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 <div id="ui">
   <section id="head" class="card">
-    <h1>Varo world atlas</h1>
-    <p class="by">The Parallax setting · by The Nontin</p>
+    <div class="hhead"><div class="ht1"><h1>Varo World Atlas</h1>
+    <p class="by">The Parallax setting · by The Nontin</p><p id="curl" aria-live="polite"></p></div>
+    <button id="laybtn" class="btn sm" aria-expanded="true" aria-controls="laybody" title="Hide layers">–</button></div>
+    <div id="laybody">
     <div class="seg" role="group" aria-label="Map layer">
       <button data-l="biome">Biomes<small>Terrain & climate</small></button>
       <button data-l="blank">Plain<small>Coasts & rivers</small></button>
@@ -137,6 +143,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
       <button data-l="height" class="wide">Elevation<small>Height & sea depth</small></button>
     </div>
     <button id="lblbtn" class="btn" aria-pressed="true">Place names</button>
+    </div>
   </section>
   <section id="meas" class="card">
     <div class="mhead">
@@ -244,17 +251,24 @@ function elevAt(x,y){if(!elev)return null;const gx=((Math.floor(x/W*EW)%EW)+EW)%
 function fmtElev(v){if(v===null)return '';const m=Math.abs(v),ft=m*FT,r=n=>(n>=1000?Math.round(n/10)*10:Math.round(n)).toLocaleString();
   const a=unit==='mi'?`${r(ft)} ft (${r(m)} m)`:`${r(m)} m (${r(ft)} ft)`;return v>=0?`  ·  Height ${a}`:`  ·  Depth ${a}`}
 // ---- place names (positions in 1440-wide preview space; full map = x4)
-const NAMES=[["Vaskaria","continent",285,215,0],["Oruma","continent",372,408,0],["Marrenor","continent",1045,345,0],["Kethra","isle-big",1342,528,0],["Ilven Reach","region",992,178,0],["Cape Tavane","region",895,498,0],["Varnholm","isle-big",1150,132,0],["Skelda Isles","isles",290,90,0],["Frosthelm Isles","isles",905,82,0],["Meridian Ocean","ocean",705,210,0],["Farwater Ocean","ocean",1425,300,0],["Northern Ice Sea","sea",700,40,0],["Southern Ice Sea","sea",300,640,0],["Sea of Varn","sea",1125,220,0],["Ostra Sound","sea-s",910,325,-42],["Hollow Bay","sea-s",333,331,0],["Calder Sea","sea",1085,505,0],["Greywall Mountains","range",137,240,-83],["Corrin Range","range",197,232,78],["Barrow Hills","range",413,232,82],["Tesk Mountains","range",291,440,79],["Crown Mountains","range",958,284,-4],["Lesser Crown","range",1112,294,0],["Skarn Fells","range",795,215,84],["Rift Heights","range",940,240,-88],["Ashfall Range","range",1262,247,-22],["Bastion Scarp","range",958,512,-50],["Whitehorn Range","range",1360,563,30],["Amber Plains","plain",225,297,0],["Sere Plateau","plain",262,250,0],["Ochre Downs","plain",345,385,0],["Morrow Plateau","plain",432,478,0],["Kharsa Desert","plain",948,362,0],["Calamar Plains","plain",1180,322,0],["Fenmire Basin","plain",1128,402,0],["Lake Ostra","lake",890,226,-62],["Lake Iselle","lake",406,440,0],["Ambren Isles","isles",485,352,0],["Lantern Isles","isles",690,582,0],["Merrow Keys","isles",1010,566,0],["Calder Arc","isles",1222,470,30],["Windbreak Isles","isles",1262,200,-22],["Orrin Isles","isles",1335,372,0],["Tallow Isles","isles",360,592,0],["Brannoch","isle",200,512,0],["Pellam","isle",535,550,0],["Solace","isle",596,286,0],["Ember Isle","isle",655,404,0],["Gull Rock","isle",607,140,0],["Little Ember","isle",765,448,0],["Twinwatch Isles","isles",18,455,0],["Silvermere River","river",1052,412,-12],["Skarn River","river",816,175,-75],["Tavan River","river",934,462,-75],["Oldwater River","river",1084,346,75],["Vask River","river",197,212,42],["Dunewater River","river",989,410,-69],["Sorrel River","river",905,463,58],["Crownrun River","river",993,312,-32],["Fen River","river",1136,370,-26],["Barrow River","river",407,230,-54],["Ostrel River","river",956,257,0],["Amberlin River","river",256,292,-75],["Calam River","river",1175,346,-35],["Ochre River","river",318,430,3],["Isel River","river",436,433,-25],["Greyrun River","river",155,218,-1]];
+const NAMES=[["Vaskaria","continent",284,240,0,175],["Oruma","continent",360,420,0,150],["Marrenor","continent",1090,365,0,230],["Kethra","isle-big",1335,570,0],["Ilven Reach","region",900,152,0,150],["Cape Tavane","region",884,497,0,130],["Varnholm","isle-big",1142,123,0],["Skelda Isles","isles",326,106,0],["Frosthelm Isles","isles",915,93,0],["Meridian Ocean","ocean",665,300,0,220],["Farwater Ocean","ocean",1416,300,0,200],["Northern Ice Sea","sea",665,40,0,200],["Southern Ice Sea","sea",300,640,0,180],["Sea of Varn","sea",1165,215,0,85],["Ostra Sound","sea-s",903,330,-42],["Hollow Bay","sea-s",319,329,0],["Calder Sea","sea",1034,502,0,150],["Greywall Mountains","range",131,227,-81],["Corrin Range","range",195,231,83],["Barrow Hills","range",415,234,87],["Tesk Mountains","range",298,458,77],["Crown Mountains","range",953,288,-1],["Lesser Crown","range",1112,300,-2],["Skarn Fells","range",795,215,83],["Rift Heights","range",940,238,-81],["Ashfall Range","range",1291,245,36],["Bastion Scarp","range",960,512,-48],["Whitehorn Range","range",1365,548,31],["Amber Plains","plain",200,298,0],["Sere Plateau","plain",250,264,0],["Ochre Downs","plain",330,385,0],["Morrow Plateau","plain",432,476,0],["Kharsa Desert","plain",961,395,0],["Calamar Plains","plain",1180,325,0],["Fenmire Basin","plain",1128,406,0],["Lake Ostra","lake",895,223,-62],["Lake Iselle","lake",405,446,0],["Ambren Isles","isles",474,342,0],["Lantern Isles","isles",682,580,0],["Merrow Keys","isles",1045,562,0],["Calder Arc","isles",1233,469,30],["Windbreak Isles","isles",1263,234,-25],["Orrin Isles","isles",1316,338,0],["Tallow Isles","isles",354,560,0],["Brannoch","isle",200,512,0],["Pellam","isle",535,550,0],["Solace","isle",596,286,0],["Ember Isle","isle",655,404,0],["Gull Rock","isle",607,140,0],["Little Ember","isle",765,448,0],["Twinwatch Isles","isles",43,452,0],["Silvermere River","river",1052,412,-12],["Skarn River","river",816,175,-75],["Tavan River","river",934,462,-75],["Oldwater River","river",1084,346,75],["Vask River","river",197,212,42],["Dunewater River","river",989,410,-69],["Sorrel River","river",905,463,58],["Crownrun River","river",993,312,-32],["Fen River","river",1136,370,-26],["Barrow River","river",407,230,-54],["Ostrel River","river",956,257,0],["Amberlin River","river",256,292,-75],["Calam River","river",1175,346,-35],["Ochre River","river",318,430,3],["Isel River","river",436,433,-25],["Greyrun River","river",155,218,-1]];
 const nameG=L.layerGroup().addTo(map);
-NAMES.forEach(([n,t,x,y,a])=>[-1,0,1].forEach(i=>L.marker([-y*4,x*4+i*W],{interactive:false,keyboard:false,
-  icon:L.divIcon({className:'',iconSize:[0,0],html:`<span class="pn ${t}" style="transform:translate(-50%,-50%) rotate(${a}deg)">${n}</span>`})}).addTo(nameG)));
+// span (optional, preview px): letters are spread so the name stretches across the feature
+NAMES.forEach(([n,t,x,y,a,sp])=>[-1,0,1].forEach(i=>L.marker([-y*4,x*4+i*W],{interactive:false,keyboard:false,
+  icon:L.divIcon({className:'',iconSize:[0,0],html:`<span class="pn ${t}"${sp?` data-span="${sp}"`:''} style="transform:translate(-50%,-50%) rotate(${a}deg)">${n}</span>`})}).addTo(nameG)));
+function spreadNames(){const k=2**map.getZoom()*4;document.querySelectorAll('.pn[data-span]').forEach(el=>{
+  el.style.letterSpacing='0px';el.style.paddingLeft='0px';const w=el.offsetWidth;if(!w)return;
+  const fs=parseFloat(getComputedStyle(el).fontSize),n=el.textContent.length;
+  const ls=Math.max(fs*.08,Math.min(fs*.7,(el.dataset.span*k-w)/(n-1)));
+  el.style.letterSpacing=ls+'px';el.style.paddingLeft=ls+'px'})}
 function setNames(on){$('lblbtn').setAttribute('aria-pressed',on);$('map').classList.toggle('nolbl',!on);store.set('names',on?'1':'0')}
 $('lblbtn').onclick=()=>setNames($('lblbtn').getAttribute('aria-pressed')!=='true');
 setNames(store.get('names')!=='0');
 // label size follows how wide the world is on screen (1 = world drawn 1440 px wide)
 const nameZoom=()=>{const r=W*2**map.getZoom()/1440*Math.min(1,innerWidth/1100)**.7;$('map').style.setProperty('--ls',Math.min(1.3,Math.max(.42,r**.6)).toFixed(3));
-  $('map').classList.toggle('zl',r<.85);$('map').classList.toggle('zt',r<.5)};
+  $('map').classList.toggle('zl',r<.85);$('map').classList.toggle('zt',r<.5);requestAnimationFrame(spreadNames)};
 map.on('zoomend',nameZoom);addEventListener('resize',nameZoom);nameZoom();
+if(document.fonts)document.fonts.ready.then(spreadNames);
 // ---- layers, 3 copies so the world wraps east-west
 const cache={};let overlays=[],cur=null;
 async function getURL(k){
@@ -265,8 +279,9 @@ async function getURL(k){
     $('load').textContent=`Loading map… ${(got/1048576).toFixed(1)}${total?' of '+(total/1048576).toFixed(1):''} MB`}
   return cache[k]=URL.createObjectURL(new Blob(parts,{type:'image/webp'}));
 }
+const LNAME={biome:'Biomes',blank:'Plain',resources:'Resources','resources-plain':'Res. plain',height:'Elevation'};
 async function setLayer(k){
-  if(!LAYERS[k])k='biome';cur=k;
+  if(!LAYERS[k])k='biome';cur=k;$('curl').textContent='Showing: '+LNAME[k];
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===k));
   $('legend').classList.toggle('r',k.startsWith('resources'));$('legend').classList.toggle('h',k==='height');$('legend').classList.toggle('b',k==='biome'||k==='resources');
   store.set('layer',k);if(location.hash.slice(1)!==k)history.replaceState(null,'','#'+k);
@@ -360,6 +375,8 @@ function setUnit(u){unit=u;store.set('unit',u);document.querySelectorAll('[data-
 document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.t)));
 document.querySelectorAll('[data-u]').forEach(b=>b.addEventListener('click',()=>setUnit(b.dataset.u)));
 setMode(mode);setTool(tool);setUnit(unit);
+function setLay(m){$('head').classList.toggle('min',m);$('laybtn').textContent=m?'+':'–';$('laybtn').title=m?'Show layers':'Hide layers';$('laybtn').setAttribute('aria-expanded',!m);store.set('layMin',m?'1':'0')}
+$('laybtn').onclick=()=>setLay(!$('head').classList.contains('min'));setLay(store.get('layMin')==='1');
 function setMin(m){$('meas').classList.toggle('min',m);$('minbtn').textContent=m?'+':'–';$('minbtn').title=m?'Expand':'Minimize';$('minbtn').setAttribute('aria-expanded',!m);store.set('measMin',m?'1':'0')}
 $('minbtn').onclick=()=>setMin(!$('meas').classList.contains('min'));
 {const v=store.get('measMin');setMin(v===null?innerWidth<=600:v==='1')}
