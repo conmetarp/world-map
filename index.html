@@ -20,6 +20,7 @@ html,body{margin:0;height:100%;overflow:hidden}
 body{background:var(--sea);color:var(--ink);font:15px/1.4 Barlow,system-ui,sans-serif}
 #map{position:absolute;inset:0;background:var(--sea)}
 #map.pix img.wl{image-rendering:pixelated}
+#map.nathi.hiz img.natlo{visibility:hidden}
 #map.measuring{cursor:crosshair}
 .card{background:var(--card);border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.18),0 8px 24px rgba(0,0,0,.12);border:1px solid var(--line)}
 #ui{position:absolute;z-index:1000;top:12px;left:12px;width:300px;display:flex;flex-direction:column;gap:10px;max-height:calc(100% - 24px)}
@@ -282,6 +283,14 @@ map.on('zoomend',nameZoom);addEventListener('resize',nameZoom);nameZoom();
 if(document.fonts)document.fonts.ready.then(spreadNames);
 // ---- nations (published from the private nations editor; grid 1440x683, sparse run-length rows)
 
+// ---- deep-zoom tiles (4x detail, public site only; the overview image stays underneath as fallback)
+map.createPane('hi').style.zIndex=405;map.createPane('natp').style.zIndex=420;map.getPane('hi').style.pointerEvents=map.getPane('natp').style.pointerEvents='none';
+const TDIR={biome:'biome',blank:'blank',resources:'res-biome','resources-plain':'res-blank',height:'height'},BLANKT='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const WrapTiles=L.TileLayer.extend({getTileUrl(c){const nx=Math.round(W*2**c.z/720),ny=Math.ceil(H*2**c.z/720);if(c.y<0||c.y>=ny)return BLANKT;
+  const x=((c.x%nx)+nx)%nx,k=`${c.z}/${x}_${c.y}`;if(this.options.have&&!this.options.have.has(k))return BLANKT;return `tiles/${this.options.dir}/${k}.webp`}});
+const tileOpt=o=>Object.assign({tileSize:720,minZoom:.5,maxZoom:3,minNativeZoom:1,maxNativeZoom:2,keepBuffer:1,updateWhenZooming:false,errorTileUrl:BLANKT},o);
+let hiOK=false,hiLayer=null;const hiReady=fetch('tiles/biome/1/0_0.webp',{method:'HEAD'}).then(r=>{hiOK=r.ok}).catch(()=>{});
+function setHi(k){if(hiLayer){hiLayer.remove();hiLayer=null}if(hiOK&&TDIR[k])hiLayer=new WrapTiles('',tileOpt({dir:TDIR[k],pane:'hi'})).addTo(map)}
 const natG=L.layerGroup().addTo(map);let natData=null,natOv=[];
 const NatOverlay=L.ImageOverlay.extend({_initImage(){const c=this._image=document.createElement('canvas');c.width=2880;c.height=1366;
   L.DomUtil.addClass(c,'leaflet-image-layer natc');if(this._zoomAnimated)L.DomUtil.addClass(c,'leaflet-zoom-animated');c.style.pointerEvents='none'}});
@@ -303,7 +312,9 @@ function natRender(d){const GW=1440,GH=683,TS=2,ns=d.nations||[],idx={};ns.forEa
   cx.putImageData(img,0,0);
   natOv.forEach(o=>o.remove());natOv=[-1,0,1].map(i=>new NatOverlay('',[[-H,i*W],[0,(i+1)*W]],{interactive:false}).addTo(map));
   natOv.forEach(o=>{const c=o._image;if(c)c.getContext('2d').drawImage(cv,0,0)});natMarks()}
-function natImage(src){natOv.forEach(o=>o.remove());natOv=[-1,0,1].map(i=>L.imageOverlay(src,[[-H,i*W],[0,(i+1)*W]],{interactive:false,className:'natc'}).addTo(map));natMarks()}
+function natImage(src){natOv.forEach(o=>o.remove());natOv=[-1,0,1].map(i=>L.imageOverlay(src,[[-H,i*W],[0,(i+1)*W]],{interactive:false,className:'natc natlo',pane:'natp'}).addTo(map));natMarks();
+  hiReady.then(()=>hiOK&&fetch('tiles/nations/index.json').then(r=>r.ok?r.json():null).then(a=>{if(!a)return;
+    natOv.push(new WrapTiles('',tileOpt({dir:'nations',pane:'natp',className:'natc',have:new Set(a)})).addTo(map));$('map').classList.add('nathi')}).catch(()=>{}))}
 function natMarks(){natG.clearLayers();if(!natData)return;const k=2**map.getZoom()*4;
   (natData.nations||[]).forEach(n=>{const lb=n.label||{};const txt=lb.style==='title'?n.name:String(n.name).toUpperCase();
     const fs=(+lb.size||22)*Math.min(1,Math.max(.55,k/1.1));
@@ -339,6 +350,7 @@ async function setLayer(k){
   if(cur!==k)return;
   overlays.forEach(o=>o.remove());
   overlays=[-1,0,1].map(i=>L.imageOverlay(url,[[-H,i*W],[0,(i+1)*W]],{className:'wl',interactive:false}).addTo(map));
+  await hiReady;if(cur===k)setHi(k);
   $('load').hidden=true;
 }
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>setLayer(b.dataset.l)));
@@ -426,6 +438,9 @@ document.querySelectorAll('[data-u]').forEach(b=>b.addEventListener('click',()=>
 setMode(mode);setTool(tool);setUnit(unit);
 function setLay(m){$('head').classList.toggle('min',m);$('laybtn').textContent=m?'+':'–';$('laybtn').title=m?'Show layers':'Hide layers';$('laybtn').setAttribute('aria-expanded',!m);store.set('layMin',m?'1':'0')}
 $('laybtn').onclick=()=>setLay(!$('head').classList.contains('min'));setLay(store.get('layMin')==='1');
+// phones: keep the map key just below the layers card, whatever its height
+function placeKey(){const lg=$('legend');if(innerWidth>600){lg.style.top='';return}lg.style.top=Math.round($('head').getBoundingClientRect().bottom+8)+'px'}
+addEventListener('resize',placeKey);new ResizeObserver(placeKey).observe($('head'));placeKey();
 function setMin(m){$('meas').classList.toggle('min',m);$('minbtn').textContent=m?'+':'–';$('minbtn').title=m?'Expand':'Minimize';$('minbtn').setAttribute('aria-expanded',!m);store.set('measMin',m?'1':'0')}
 $('minbtn').onclick=()=>setMin(!$('meas').classList.contains('min'));
 {const v=store.get('measMin');setMin(v===null?innerWidth<=600:v==='1')}
@@ -440,7 +455,7 @@ function scale(){const z=map.getZoom(),c=map.getCenter();const lat=toLL(0,-c.lat
   let miPerScreenPx=MI_PER_PX/2**z;if(mode==='globe')miPerScreenPx*=Math.max(.05,Math.cos(rad(lat)));if(unit==='km')miPerScreenPx*=KM_PER_MI;
   const target=miPerScreenPx*110;const p=10**Math.floor(Math.log10(target));const nice=[1,2,5,10].map(k=>k*p).filter(v=>v<=target).pop()||p;
   $('stxt').textContent=`${nice.toLocaleString()} ${unit}${mode==='globe'?' (east-west, here)':''}`;$('sbar').style.width=(nice/miPerScreenPx)+'px';
-  $('map').classList.toggle('pix',z>=1)}
+  $('map').classList.toggle('pix',z>=1);$('map').classList.toggle('hiz',z>=.5)}
 map.on('zoomend moveend',scale);scale();
 window.addEventListener('resize',()=>{fit()});
 }
