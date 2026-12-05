@@ -30,6 +30,7 @@ h1{font:600 22px/1.05 'Barlow Condensed',Barlow,sans-serif;margin:0;letter-spaci
 .seg button,.btn{font:500 14px Barlow,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:6px 10px;cursor:pointer;text-align:left}
 .seg button[aria-pressed=true],.mode button[aria-pressed=true]{border-color:var(--acc);background:var(--accs);box-shadow:inset 0 0 0 1px var(--acc)}
 .seg button small{display:block;color:var(--mute);font-size:12px}
+.seg .wide{grid-column:span 2}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #meas{padding:12px 14px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -58,13 +59,18 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #coord,#scale{padding:6px 10px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #sbar{height:6px;border:2px solid var(--ink);border-top:0;margin-top:3px}
 #legend{position:absolute;z-index:1000;right:12px;bottom:12px;max-width:min(860px,calc(100% - 24px));padding:8px;display:none}
-#legend.r,#legend.b{display:block}
+#legend.r,#legend.b,#legend.h{display:block}#legend.h{width:min(620px,calc(100% - 24px))}
 #legend.b{width:min(660px,calc(100% - 24px))}#legend.r{width:auto}
 #legend .scroll{overflow-x:auto}
 #legend img{display:block;height:128px;border-radius:6px}
 #legend{max-height:calc(100% - 24px);overflow:auto}
 #legend h2{font:600 13px Barlow,sans-serif;color:var(--mute);margin:4px 6px 6px}
-#rkey,#bkey{display:none}#legend.r #rkey,#legend.b #bkey{display:block}
+#rkey,#bkey,#hkey{display:none}#legend.r #rkey,#legend.b #bkey,#legend.h #hkey{display:block}
+.hy{padding:0 14px 0 10px}.hbar{display:flex;height:16px;border-radius:3px;overflow:hidden;border:1px solid rgba(0,0,0,.18)}.hbar i{flex:1}
+.ht{position:relative;height:15px;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}.ht span{position:absolute;transform:translateX(-50%);top:1px}
+.ht.m{color:var(--ink);font-weight:600}.ht.f{color:var(--mute)}
+.hrow{display:flex;gap:4px}.hrow>div{flex:1}.hsub{font-size:12px;color:var(--mute);margin:4px 10px 3px}
+#hnote{font-size:12px;color:var(--mute);margin:8px 6px 2px}
 #legend.r.b #rkey{margin-top:10px}
 .sw{list-style:none;margin:0;padding:0 4px 4px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 14px;font-size:13px}
 .sw li{display:flex;gap:8px;align-items:center;line-height:1.2}
@@ -83,7 +89,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
  #ui{left:8px;right:8px;top:8px;width:auto}
  #head{padding:10px 12px}
  h1{font-size:19px;margin-bottom:6px}
- .seg{grid-template-columns:repeat(4,1fr)}
+ .seg{grid-template-columns:repeat(5,1fr)}.seg .wide{grid-column:auto}
  .seg button{text-align:center;font-size:13px;padding:4px}
  .seg button small{display:none}
  #meas{position:fixed;left:8px;right:8px;bottom:8px;padding:10px 12px}
@@ -111,6 +117,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
       <button data-l="blank">Plain<small>Coasts & rivers</small></button>
       <button data-l="resources">Resources<small>On biomes</small></button>
       <button data-l="resources-plain">Res. plain<small>On plain map</small></button>
+      <button data-l="height" class="wide">Elevation<small>Height & sea depth</small></button>
     </div>
   </section>
   <section id="meas" class="card">
@@ -154,6 +161,11 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
     <h2>Biomes</h2>
     <ul class="sw" id="bsw"></ul>
   </div>
+  <div id="hkey">
+    <h2>Elevation and sea depth</h2>
+    <div class="hrow"><div><p class="hsub">Ocean depth</p><div class="hy" id="hsea"></div></div><div style="flex:1.6"><p class="hsub">Land height</p><div class="hy" id="hland"></div></div></div>
+    <p id="hnote">Dark numbers are metres, grey numbers feet. Values are a modelled guide: mountain belts follow the inferred plate margins, depths include shelves, ridges and trenches. Hover the map to read the height at any spot.</p>
+  </div>
   <div id="rkey">
     <h2>Resources</h2>
     <div class="scroll"><img src="legend.webp" alt="Resource map key: oil, gas, coal, iron, copper, gold and silver, bauxite, nickel group, uranium, gemstones, potash, hydroelectric, geothermal, fishing grounds, solar potential, world-class deposits"></div>
@@ -168,7 +180,7 @@ const W=5760,H=2733;
 const MI_PER_PX=24901/5760, KM_PER_MI=1.609344;
 // Equirectangular assumption: full width = 360 deg of longitude, same px/deg vertically, map centred on the equator
 const PX_PER_DEG=W/360, CIRC_MI=W*MI_PER_PX, R_MI=CIRC_MI/(2*Math.PI);
-const LAYERS={biome:'biome.webp',blank:'blank.webp',resources:'res-biome.webp','resources-plain':'res-blank.webp'};
+const LAYERS={biome:'biome.webp',blank:'blank.webp',resources:'res-biome.webp','resources-plain':'res-blank.webp',height:'height.webp'};
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
@@ -190,6 +202,29 @@ const BIOMES=[['#fbe79f','Hot desert'],['#d2d082','Savanna'],['#c8d68f','Grassla
  ['#4b6b32','Taiga (boreal forest)'],['#96784b','Tundra'],['#d5e7eb','Glacier'],['#eef6fc','Ice cap'],
  ['#90ace0','Lake'],['#8ba4ca','Shallow sea (continental shelf)'],['#6b8bbc','Deep ocean'],['#f2f4f7','Sea ice (floes)']];
 $('bsw').innerHTML=BIOMES.map(([c,n])=>`<li><i style="background:${c}"></i>${n}</li>`).join('');
+// ---- elevation key (same colour ramps as the height map generator)
+const LAND_STOPS=[[0,[112,160,96]],[100,[140,180,104]],[300,[184,202,124]],[600,[222,214,146]],[1000,[214,180,118]],[1500,[190,146,96]],
+ [2000,[164,118,82]],[3000,[138,104,88]],[4000,[152,138,132]],[5000,[196,192,192]],[6500,[244,244,246]],[9000,[255,255,255]]];
+const SEA_STOPS=[[-11000,[12,26,66]],[-8000,[24,44,98]],[-6000,[34,62,122]],[-4000,[52,90,150]],[-3000,[72,112,168]],[-2000,[96,136,186]],
+ [-1000,[122,160,202]],[-200,[156,192,222]],[-50,[186,214,234]],[0,[204,226,240]]];
+const lut=(st,v)=>{for(let i=1;i<st.length;i++)if(v<=st[i][0]){const [a,ca]=st[i-1],[b,cb]=st[i],t=(v-a)/(b-a);return `rgb(${ca.map((c,k)=>Math.round(c+(cb[k]-c)*t)).join(',')})`}return `rgb(${st[st.length-1][1]})`};
+const FT=3.28084;
+function hkey(el,edges,st,depth){const n=edges.length-1;
+  const lab=(v,f)=>{const x=Math.abs(v)*f;return x>=1000?(Math.round(x/100)/10).toLocaleString()+'k':Math.round(x).toLocaleString()};
+  const ticks=f=>edges.map((e,i)=>`<span style="left:${i/n*100}%">${lab(e,f)}</span>`).join('');
+  el.innerHTML=`<div class="hbar">${edges.slice(0,-1).map((e,i)=>`<i style="background:${lut(st,(e+edges[i+1])/2)}"></i>`).join('')}</div>
+   <div class="ht m">${ticks(1)}</div><div class="ht f">${ticks(FT)}</div>`}
+hkey($('hsea'),[-9000,-6000,-4000,-2000,-1000,-200,0],SEA_STOPS);
+hkey($('hland'),[0,200,500,1000,1500,2000,3000,4000,5500,7500],LAND_STOPS);
+// elevation grid for the cursor readout: 1440 wide, metres + 11000 packed into red (high byte) and green (low byte)
+let elev=null,EW=0,EH=0;
+async function loadElev(){try{const bl=await (await fetch('elev-data.png')).blob();
+  const bm=await createImageBitmap(bl,{colorSpaceConversion:'none',premultiplyAlpha:'none'});EW=bm.width;EH=bm.height;
+  const c=document.createElement('canvas');c.width=EW;c.height=EH;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);
+  const d=g.getImageData(0,0,EW,EH).data;elev=new Int16Array(EW*EH);for(let i=0;i<EW*EH;i++)elev[i]=d[i*4]*256+d[i*4+1]-11000}catch(e){elev=null}}
+function elevAt(x,y){if(!elev)return null;const gx=((Math.floor(x/W*EW)%EW)+EW)%EW,gy=Math.min(EH-1,Math.max(0,Math.floor(y/H*EH)));return elev[gy*EW+gx]}
+function fmtElev(v){if(v===null)return '';const m=Math.abs(v),ft=m*FT,r=n=>(n>=1000?Math.round(n/10)*10:Math.round(n)).toLocaleString();
+  const a=unit==='mi'?`${r(ft)} ft (${r(m)} m)`:`${r(m)} m (${r(ft)} ft)`;return v>=0?`  ·  Height ${a}`:`  ·  Depth ${a}`}
 // ---- layers, 3 copies so the world wraps east-west
 const cache={};let overlays=[],cur=null;
 async function getURL(k){
@@ -203,7 +238,7 @@ async function getURL(k){
 async function setLayer(k){
   if(!LAYERS[k])k='biome';cur=k;
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===k));
-  $('legend').classList.toggle('r',k.startsWith('resources'));$('legend').classList.toggle('b',k==='biome'||k==='resources');
+  $('legend').classList.toggle('r',k.startsWith('resources'));$('legend').classList.toggle('h',k==='height');$('legend').classList.toggle('b',k==='biome'||k==='resources');
   store.set('layer',k);if(location.hash.slice(1)!==k)history.replaceState(null,'','#'+k);
   if(!cache[k])$('load').hidden=false;
   let url;try{url=await getURL(k)}catch(e){$('load').textContent='Could not load this map layer. Try reloading.';return}
@@ -215,7 +250,7 @@ async function setLayer(k){
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>setLayer(b.dataset.l)));
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==cur&&LAYERS[h])setLayer(h)});
 if(innerWidth<=600)$('legend').open=false;
-setLayer(location.hash.slice(1)||store.get('layer')||'biome');
+setLayer(location.hash.slice(1)||store.get('layer')||'biome').then(loadElev);
 
 // ---- measuring
 let mode=store.get('mode')==='flat'?'flat':'globe',measuring=false,tool=store.get('tool')==='area'?'area':'line',unit=store.get('unit')==='km'?'km':'mi';
@@ -304,7 +339,7 @@ map.on('moveend',()=>{const c=map.getCenter();let s=0;if(c.lng>W*1.5)s=-W;else i
   pts.forEach(p=>{p.x+=s;p.m.setLatLng([-p.y,p.x])});map.setView([c.lat,c.lng+s],map.getZoom(),{animate:false});redraw()});
 
 // ---- readouts
-map.on('mousemove',e=>{const y=-e.latlng.lat;$('coord').textContent=(y<0||y>H)?'Off the map':fmtLL(e.latlng.lng,y)});
+map.on('mousemove',e=>{const y=-e.latlng.lat;$('coord').textContent=(y<0||y>H)?'Off the map':fmtLL(e.latlng.lng,y)+fmtElev(elevAt(e.latlng.lng,y))});
 function scale(){const z=map.getZoom(),c=map.getCenter();const lat=toLL(0,-c.lat).lat;
   let miPerScreenPx=MI_PER_PX/2**z;if(mode==='globe')miPerScreenPx*=Math.max(.05,Math.cos(rad(lat)));if(unit==='km')miPerScreenPx*=KM_PER_MI;
   const target=miPerScreenPx*110;const p=10**Math.floor(Math.log10(target));const nice=[1,2,5,10].map(k=>k*p).filter(v=>v<=target).pop()||p;
