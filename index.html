@@ -50,6 +50,9 @@ h1{font:600 22px/1.05 'Barlow Condensed',Barlow,sans-serif;margin:0;letter-spaci
 .ct.cap{font-weight:700;font-size:calc(var(--cs,1)*13px);transform:translate(-.55em,-50%)}
 #map.zc .ct{display:none}#map.zcm .ct:not(.cap){display:none}.dc{visibility:hidden}
 #map.nonat .nl,#map.nonat .ct,#map.nonat .natc{display:none}
+#map.onnat{cursor:pointer}#map.measuring.onnat{cursor:crosshair}
+.ncard b{display:flex;align-items:center;gap:8px;font:600 17px 'Barlow Condensed',Barlow,sans-serif;margin-bottom:6px}.ncard b i{width:12px;height:12px;border-radius:2px;border:1px solid rgba(0,0,0,.3)}
+.ncard dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:12.5px}.ncard dt{color:var(--mute)}.ncard dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.npop .leaflet-popup-content{min-width:180px}
 .pn{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;transform-origin:center;line-height:1;opacity:.78;
  text-shadow:0 0 2px rgba(255,255,255,.55),0 0 4px rgba(255,255,255,.35);color:#5b5246;font-family:Barlow,sans-serif;font-size:calc(var(--ls,1)*12px)}
 .pn.continent{font:600 calc(var(--ls,1)*26px) 'Barlow Condensed',Barlow,sans-serif;letter-spacing:calc(var(--ls,1)*6px);text-transform:uppercase;color:#5e5141}
@@ -163,7 +166,18 @@ h1{font-size:15px}.by{font-size:11px;margin:0 0 6px}#curl{font-size:11.5px}
 #ntab .n{text-align:right;font-variant-numeric:tabular-nums}#ntab small{display:block;color:var(--mute);font-size:10px}
 .leaflet-control-zoom a{width:28px!important;height:28px!important;line-height:26px!important;font-size:16px!important}
 .leaflet-touch .leaflet-bar a{width:28px;height:28px;line-height:26px}
+#mm{position:absolute;z-index:1000;left:8px;bottom:44px;padding:3px;cursor:pointer;line-height:0}
+#mm img{width:180px;height:auto;border-radius:6px;display:block}
+#mmv{position:absolute;margin:3px;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5);border-radius:2px;pointer-events:none}
+.tgl{grid-template-columns:1.25fr 1fr .8fr}
+/* night chrome: quiet dark panels on the map */
+:root{--card:rgba(10,43,52,.94);--ink:#f6f0dc;--mute:#9fb0a8;--line:#24505a;--acc:#2f9fd8;--accs:#164a57;color-scheme:dark}
+.card{box-shadow:0 2px 10px rgba(0,0,0,.35);backdrop-filter:blur(6px)}
+.seg button[aria-pressed=true],.mode button[aria-pressed=true]{color:#fff}
+.leaflet-bar a,.leaflet-bar a:hover{background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.leaflet-bar{border:1px solid var(--line)!important;box-shadow:0 2px 10px rgba(0,0,0,.35)!important}
 @media(max-width:600px){
+ #mm{display:none}
  #ui{left:6px;top:6px;width:min(200px,calc(100% - 52px))}
  #srch input{font-size:16px}
  .sw{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -194,7 +208,7 @@ h1{font-size:15px}.by{font-size:11px;margin:0 0 6px}#curl{font-size:11.5px}
       <button data-l="resources-plain">Res. plain<small>On plain map</small></button>
       <button data-l="height" class="wide">Elevation<small>Height & sea depth</small></button>
     </div>
-    <div class="tgl"><button id="lblbtn" class="btn" aria-pressed="true">Place names</button><button id="natbtn" class="btn" aria-pressed="true">Nations</button></div>
+    <div class="tgl"><button id="lblbtn" class="btn" aria-pressed="true">Names</button><button id="natbtn" class="btn" aria-pressed="true">Nations</button><button id="gridbtn" class="btn" aria-pressed="false">Grid</button></div>
     </div>
   </section>
   <section id="meas" class="card">
@@ -227,6 +241,7 @@ h1{font-size:15px}.by{font-size:11px;margin:0 0 6px}#curl{font-size:11.5px}
   </section>
 </div>
 
+<div id="mm" class="card" aria-hidden="true"><img src="mini.webp" alt=""><i id="mmv"></i></div>
 <div id="foot">
   <div id="scale" class="card"><span id="stxt">500 mi</span><div id="sbar" style="width:80px"></div></div>
   <div id="coord" class="card">Move over the map</div>
@@ -361,6 +376,34 @@ const tileOpt=o=>Object.assign({tileSize:720,minZoom:.5,maxZoom:3,minNativeZoom:
 let hiOK=false,hiLayer=null;const hiReady=fetch('tiles/biome/1/0_0.webp',{method:'HEAD'}).then(r=>{hiOK=r.ok}).catch(()=>{});
 function setHi(k){if(hiLayer){hiLayer.remove();hiLayer=null}if(hiOK&&TDIR[k])hiLayer=new WrapTiles('',tileOpt({dir:TDIR[k],pane:'hi'})).addTo(map)}
 const natG=L.layerGroup().addTo(map);let natData=null,natOv=[];
+// ---- hover a nation to highlight it, click/tap it for its card (lookup picture nations-id.png: 2880 wide, R = nation number)
+let nid=null,hov=0,hiOv=[];const NIW=2880,NIH=1366;
+const HiOverlay=L.ImageOverlay.extend({_initImage(){const c=this._image=document.createElement('canvas');c.width=NIW;c.height=NIH;
+  L.DomUtil.addClass(c,'leaflet-image-layer natc nathl');if(this._zoomAnimated)L.DomUtil.addClass(c,'leaflet-zoom-animated');c.style.pointerEvents='none'}});
+let hiCv=null;
+function loadNid(){const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=NIW;c.height=NIH;const x=c.getContext('2d',{willReadFrequently:true});
+  x.drawImage(im,0,0);nid=x.getImageData(0,0,NIW,NIH).data;hiCv=document.createElement('canvas');hiCv.width=NIW;hiCv.height=NIH;
+  hiOv=[-1,0,1].map(i=>new HiOverlay('',[[-H,i*W],[0,(i+1)*W]],{interactive:false,pane:'natp'}).addTo(map))};im.src='nations-id.png'}
+function natAt(x,y){if(!nid||y<0||y>=H)return 0;x=((x%W)+W)%W;return nid[(Math.floor(y/2)*NIW+Math.floor(x/2))*4]}
+function drawHi(k){if(!hiCv)return;const cx=hiCv.getContext('2d'),img=cx.createImageData(NIW,NIH),d=img.data;
+  if(k){for(let y=0;y<NIH;y++)for(let x=0;x<NIW;x++){const i=y*NIW+x;if(nid[i*4]!==k)continue;
+    const e=(x>0&&nid[i*4-4]!==k)||(x<NIW-1&&nid[i*4+4]!==k)||(y>0&&nid[i*4-NIW*4]!==k)||(y<NIH-1&&nid[i*4+NIW*4]!==k);
+    const o=i*4;if(e){d[o]=255;d[o+1]=255;d[o+2]=255;d[o+3]=235}else{d[o]=255;d[o+1]=255;d[o+2]=255;d[o+3]=46}}}
+  cx.putImageData(img,0,0);hiOv.forEach(o=>{const c=o._image;if(c){const g=c.getContext('2d');g.clearRect(0,0,NIW,NIH);g.drawImage(hiCv,0,0)}})}
+function setHov(k){if(k===hov)return;hov=k;drawHi(k);$('map').classList.toggle('onnat',!!k)}
+const fmtN=v=>v>=1e9?(v/1e9).toFixed(2)+' billion':v>=1e6?(v/1e6).toFixed(1)+' million':Math.round(v).toLocaleString();
+function natCard(n){const cap=(n.cities||[]).find(c=>c.cap),a=n.area_mi2||0,km=unit==='km';
+  const area=a?(km?Math.round(a*2.589988/1000)*1000:a).toLocaleString()+(km?' km²':' sq mi'):'–';
+  const rows=[['Capital',cap?esc(cap.name):'–'],['Land area',area]];
+  if(n.pop)rows.push(['Population',fmtN(+n.pop)]);if(n.gdp)rows.push(['GDP','$'+(+n.gdp>=1000?(n.gdp/1000).toFixed(2)+' trillion':(+n.gdp).toLocaleString()+' billion')]);
+  if(n.pop&&n.gdp)rows.push(['GDP per capita','$'+Math.round(n.gdp*1e9/n.pop).toLocaleString()]);
+  return `<div class="ncard"><b><i style="background:${esc(n.color)}"></i>${esc(n.name)}</b><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`}
+map.on('mousemove',e=>{if(measuring||!natData||$('map').classList.contains('nonat')){setHov(0);return}setHov(natAt(e.latlng.lng,-e.latlng.lat))});
+map.on('mouseout',()=>setHov(0));
+map.on('click',e=>{if(measuring||!natData||$('map').classList.contains('nonat'))return;const k=natAt(e.latlng.lng,-e.latlng.lat);
+  if(!k){setHov(0);return}const n=natData.nations[k-1];if(!n)return;setHov(k);
+  L.popup({className:'npop',maxWidth:260,autoPanPaddingTopLeft:[230,10]}).setLatLng(e.latlng).setContent(natCard(n)).openOn(map)});
+map.on('popupclose',()=>{if(matchMedia('(hover:none)').matches)setHov(0)});
 const NatOverlay=L.ImageOverlay.extend({_initImage(){const c=this._image=document.createElement('canvas');c.width=2880;c.height=1366;
   L.DomUtil.addClass(c,'leaflet-image-layer natc');if(this._zoomAnimated)L.DomUtil.addClass(c,'leaflet-zoom-animated');c.style.pointerEvents='none'}});
 function natRender(d){const GW=1440,GH=683,TS=2,ns=d.nations||[],idx={};ns.forEach((n,i)=>idx[n.id]=i+1);const g=d.grid||{},m2=(g.ids||[]).map(id=>idx[id]||0);
@@ -398,7 +441,7 @@ function natKey(d){const fm=v=>v>=1e6?(v/1e6).toFixed(2)+'M':Math.round(v).toLoc
   const rows=[...d.nations].sort((a,b)=>(b.area_mi2||0)-(a.area_mi2||0)).map(n=>{const cap=(n.cities||[]).find(c=>c.cap);const a=n.area_mi2||0;
     return `<tr><td><i style="background:${esc(n.color)}"></i>${esc(n.name)}</td><td>${cap?esc(cap.name):'–'}</td><td class="n">${a?fm(a)+' sq mi<small>'+fm(a*2.589988)+' km²</small>':'–'}</td></tr>`});
   $('ntab').tBodies[0].innerHTML=rows.join('');$('natkey').hidden=false}
-fetch('nations.json').then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.nations)&&d.nations.length){natData=d;natKey(d);if(d.image)natImage(d.image);else natRender(d)}else $('natbtn').hidden=true}).catch(()=>{$('natbtn').hidden=true});
+fetch('nations.json').then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.nations)&&d.nations.length){natData=d;natKey(d);loadNid();if(d.image)natImage(d.image);else natRender(d)}else $('natbtn').hidden=true}).catch(()=>{$('natbtn').hidden=true});
 function setNats(on){$('natbtn').setAttribute('aria-pressed',on);$('map').classList.toggle('nonat',!on);store.set('nats',on?'1':'0');declutter()}
 $('natbtn').onclick=()=>setNats($('natbtn').getAttribute('aria-pressed')!=='true');setNats(store.get('nats')!=='0');
 map.on('zoomend',()=>{natMarks();declutter()});
@@ -569,6 +612,22 @@ $('minbtn').onclick=()=>setMin(!$('meas').classList.contains('min'));
 // ---- wrap: keep the view centred on the middle copy
 map.on('moveend',()=>{const c=map.getCenter();let s=0;if(c.lng>W*1.5)s=-W;else if(c.lng<-W*.5)s=W;if(!s)return;
   pts.forEach(p=>{p.x+=s;p.m.setLatLng([-p.y,p.x])});map.setView([c.lat,c.lng+s],map.getZoom(),{animate:false});redraw()});
+
+// ---- latitude/longitude grid (every 15 degrees, equator and prime meridian a little stronger)
+map.createPane('gridp').style.zIndex=430;map.getPane('gridp').style.pointerEvents='none';
+const gridG=L.layerGroup();{const o={pane:'gridp',interactive:false,weight:.8,color:'#fff',opacity:.38,dashArray:'4 5'};
+  for(let lat=-75;lat<=75;lat+=15){const y=H/2-lat*PX_PER_DEG;L.polyline([[-y,-W],[-y,2*W]],Object.assign({},o,lat===0?{opacity:.6,dashArray:null}:{})).addTo(gridG)}
+  for(let lon=-180-360;lon<=180+360;lon+=15){const x=W/2+lon*PX_PER_DEG;L.polyline([[0,x],[-H,x]],Object.assign({},o,lon%360===0?{opacity:.6,dashArray:null}:{})).addTo(gridG)}}
+function setGrid(on){$('gridbtn').setAttribute('aria-pressed',on);if(on)gridG.addTo(map);else gridG.remove();store.set('grid',on?'1':'0')}
+$('gridbtn').onclick=()=>setGrid($('gridbtn').getAttribute('aria-pressed')!=='true');setGrid(store.get('grid')==='1');
+// ---- minimap (PC): the whole world small, with the current view outlined; click it to jump there
+function mmDraw(){const b=map.getBounds(),r=$('mm').querySelector('img').getBoundingClientRect(),sx=r.width/W,sy=r.height/H;
+  let x0=b.getWest(),x1=b.getEast();const w=Math.min(W,x1-x0);x0=((x0%W)+W)%W;
+  const v=$('mmv');v.style.left=(x0*sx)+'px';v.style.width=Math.max(3,w*sx)+'px';
+  const y0=Math.max(0,-b.getNorth()),y1=Math.min(H,-b.getSouth());v.style.top=(y0*sy)+'px';v.style.height=Math.max(3,(y1-y0)*sy)+'px'}
+map.on('move zoomend',mmDraw);addEventListener('resize',mmDraw);$('mm').querySelector('img').onload=mmDraw;
+$('mm').onclick=e=>{const r=e.currentTarget.querySelector('img').getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+  const c=map.getCenter();let nx=x;while(nx-c.lng>W/2)nx-=W;while(c.lng-nx>W/2)nx+=W;map.panTo([-y,nx])};
 
 // ---- readouts
 map.on('mousemove',e=>{const y=-e.latlng.lat;$('coord').textContent=(y<0||y>H)?'Off the map':readAt(e.latlng.lng,y)});
