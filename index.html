@@ -88,6 +88,19 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #meas:not(.min) #mini{visibility:hidden}.tools .u{flex:0 0 44px}
 .mode button{flex:1;min-height:34px;font-size:13px;text-align:center;padding:4px 6px}
 #note{font-size:12px;color:var(--mute);margin:8px 0 0}
+#srch{display:flex;gap:6px;margin:0 0 8px}#head.min #srch{margin:8px 0 0}
+#srch input{flex:1;font:500 16px Barlow,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;min-height:38px;padding:4px 10px}
+#srch input:focus{outline:2px solid var(--acc);outline-offset:-1px;border-color:var(--acc)}
+#srch .btn{flex:none;text-align:center;font-weight:600;min-height:38px}
+#serr{font-size:12px;color:light-dark(#b3361a,#ff9a7a);margin:-4px 0 8px}#serr:empty{display:none}#head.min #serr{margin:4px 0 0}
+.pin{position:absolute;left:-12px;top:-29px;width:24px;height:24px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--acc);border:3px solid #fff;box-shadow:-1px 1px 4px rgba(0,0,0,.45);cursor:pointer}
+.pin::after{content:'';position:absolute;left:5px;top:5px;width:8px;height:8px;border-radius:50%;background:#fff}
+.probe{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--ink);pointer-events:none}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card);color:var(--ink)}
+.leaflet-popup-content{margin:12px 14px;font-size:14px;line-height:1.4}
+.pop b{font:600 16px 'Barlow Condensed',Barlow,sans-serif;display:block;margin-bottom:2px}.pop .m{color:var(--mute);font-size:13px}
+.pop .row{margin-top:8px;flex-wrap:nowrap}.pop .btn{min-height:34px;font-size:13px;text-align:center;flex:1}
+.pop input{width:100%;margin-top:6px;font:12px Barlow,sans-serif;padding:4px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink)}
 #foot{position:absolute;z-index:1000;left:12px;bottom:12px;display:flex;gap:8px;align-items:flex-end}
 #coord,#scale{padding:6px 10px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #sbar{height:6px;border:2px solid var(--ink);border-top:0;margin-top:3px}
@@ -127,7 +140,8 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
  .seg button small{display:none}
  #meas{position:fixed;left:8px;right:8px;bottom:8px;padding:10px 12px}
  #legs,#note{display:none}
- #foot{bottom:auto;top:auto;display:none}
+ #foot{display:none;left:8px;right:8px}#foot.on{display:flex}#foot #scale{display:none}
+ #coord{white-space:normal;flex:1}
  #legend{bottom:auto;top:116px;right:8px;left:8px}
  .leaflet-top.leaflet-right{top:auto;bottom:200px}
  #legend img{height:96px}
@@ -146,6 +160,8 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
     <div class="hhead"><div class="ht1"><h1>Varo World Atlas</h1>
     <p class="by">The Parallax setting · by The Nontin</p><p id="curl" aria-live="polite"></p></div>
     <button id="laybtn" class="btn sm" aria-expanded="true" aria-controls="laybody" title="Hide layers">–</button></div>
+    <form id="srch" role="search" autocomplete="off"><input id="sq" type="text" inputmode="text" enterkeyhint="go" placeholder="Find coordinates, e.g. 23.5N 41W" aria-label="Coordinates to find (latitude and longitude)"><button class="btn sm" type="submit">Go</button></form>
+    <p id="serr" role="alert"></p>
     <div id="laybody">
     <div class="seg" role="group" aria-label="Map layer">
       <button data-l="biome">Biomes<small>Terrain & climate</small></button>
@@ -239,6 +255,14 @@ const BIOMES=[['#fbe79f','Hot desert'],['#d2d082','Savanna'],['#c8d68f','Grassla
  ['#4b6b32','Taiga (boreal forest)'],['#96784b','Tundra'],['#d5e7eb','Glacier'],['#eef6fc','Ice cap'],
  ['#90ace0','Lake'],['#8ba4ca','Shallow sea (continental shelf)'],['#6b8bbc','Deep ocean'],['#d4e0ee','Sea ice (floes)']];
 $('bsw').innerHTML=BIOMES.map(([c,n])=>`<li><i style="background:${c}"></i>${n}</li>`).join('');
+// biome lookup grid for the readout: 2880 wide, one class index per pixel (made by make_biome_grid.py; order = BIOMES, then River)
+const BNAMES=BIOMES.map(b=>b[1]).concat('River');
+let bgrid=null,BW=0,BH=0;
+async function loadBiome(){try{const bl=await (await fetch('biome-data.png')).blob();
+  const bm=await createImageBitmap(bl,{colorSpaceConversion:'none',premultiplyAlpha:'none'});BW=bm.width;BH=bm.height;
+  const c=document.createElement('canvas');c.width=BW;c.height=BH;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);
+  const d=g.getImageData(0,0,BW,BH).data;bgrid=new Uint8Array(BW*BH);for(let i=0;i<BW*BH;i++)bgrid[i]=d[i*4]}catch(e){bgrid=null}}
+function biomeAt(x,y){if(!bgrid)return '';const gx=((Math.floor(x/W*BW)%BW)+BW)%BW,gy=Math.min(BH-1,Math.max(0,Math.floor(y/H*BH)));return BNAMES[bgrid[gy*BW+gx]]||''}
 // ---- elevation key (same colour ramps as the height map generator)
 const LAND_STOPS=[[0,[112,160,96]],[100,[140,180,104]],[300,[184,202,124]],[600,[222,214,146]],[1000,[214,180,118]],[1500,[190,146,96]],
  [2000,[164,118,82]],[3000,[138,104,88]],[4000,[152,138,132]],[5000,[196,192,192]],[6500,[244,244,246]],[9000,[255,255,255]]];
@@ -260,8 +284,10 @@ async function loadElev(){try{const bl=await (await fetch('elev-data.png')).blob
   const c=document.createElement('canvas');c.width=EW;c.height=EH;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);
   const d=g.getImageData(0,0,EW,EH).data;elev=new Int16Array(EW*EH);for(let i=0;i<EW*EH;i++)elev[i]=d[i*4]*256+d[i*4+1]-11000}catch(e){elev=null}}
 function elevAt(x,y){if(!elev)return null;const gx=((Math.floor(x/W*EW)%EW)+EW)%EW,gy=Math.min(EH-1,Math.max(0,Math.floor(y/H*EH)));return elev[gy*EW+gx]}
-function fmtElev(v){if(v===null)return '';const m=Math.abs(v),ft=m*FT,r=n=>(n>=1000?Math.round(n/10)*10:Math.round(n)).toLocaleString();
-  const a=unit==='mi'?`${r(ft)} ft (${r(m)} m)`:`${r(m)} m (${r(ft)} ft)`;return v>=0?`  ·  Height ${a}`:`  ·  Depth ${a}`}
+function elevTxt(v){if(v===null)return '';const m=Math.abs(v),ft=m*FT,r=n=>(n>=1000?Math.round(n/10)*10:Math.round(n)).toLocaleString();
+  const a=unit==='mi'?`${r(ft)} ft (${r(m)} m)`:`${r(m)} m (${r(ft)} ft)`;return (v>=0?'Height ':'Depth ')+a}
+const fmtElev=v=>v===null?'':'  ·  '+elevTxt(v);
+const readAt=(x,y)=>{const b=biomeAt(x,y);return fmtLL(x,y)+(b?'  ·  '+b:'')+fmtElev(elevAt(x,y))};
 // ---- place names (positions in 1440-wide preview space; full map = x4)
 const NAMES=[["Vaskaria","continent",284,240,0,175],["Oruma","continent",360,420,0,150],["Marrenor","continent",1090,365,0,230],["Kethra","isle-big",1335,570,0],["Ilven Reach","region",900,152,0,150],["Cape Tavane","region",884,497,0,130],["Varnholm","isle-big",1142,123,0],["Skelda Isles","isles",326,106,0],["Frosthelm Isles","isles",915,93,0],["Meridian Ocean","ocean",665,300,0,220],["Farwater Ocean","ocean",1416,300,0,200],["Northern Ice Sea","sea",665,40,0,200],["Southern Ice Sea","sea",300,640,0,180],["Sea of Varn","sea",1165,215,0,85],["Ostra Sound","sea-s",903,330,-42],["Hollow Bay","sea-s",319,329,0],["Calder Sea","sea",1034,502,0,150],["Greywall Mountains","range",131,227,-81],["Corrin Range","range",195,231,83],["Barrow Hills","range",415,234,87],["Tesk Mountains","range",298,458,77],["Crown Mountains","range",953,288,-1],["Lesser Crown","range",1112,300,-2],["Skarn Fells","range",795,215,83],["Rift Heights","range",940,238,-81],["Ashfall Range","range",1291,245,36],["Bastion Scarp","range",960,512,-48],["Whitehorn Range","range",1365,548,31],["Amber Plains","plain",200,298,0],["Sere Plateau","plain",250,264,0],["Ochre Downs","plain",330,385,0],["Morrow Plateau","plain",432,476,0],["Kharsa Desert","plain",961,395,0],["Calamar Plains","plain",1180,325,0],["Fenmire Basin","plain",1128,406,0],["Lake Ostra","lake",895,223,-62],["Lake Iselle","lake",405,446,0],["Ambren Isles","isles",474,342,0],["Lantern Isles","isles",682,580,0],["Merrow Keys","isles",1045,562,0],["Calder Arc","isles",1233,469,30],["Windbreak Isles","isles",1263,234,-25],["Orrin Isles","isles",1316,338,0],["Tallow Isles","isles",354,560,0],["Brannoch","isle",200,512,0],["Pellam","isle",535,550,0],["Solace","isle",596,286,0],["Ember Isle","isle",655,404,0],["Gull Rock","isle",607,140,0],["Little Ember","isle",765,448,0],["Twinwatch Isles","isles",43,452,0],["Silvermere River","river",1052,412,-12],["Skarn River","river",816,175,-75],["Tavan River","river",934,462,-75],["Oldwater River","river",1084,346,75],["Vask River","river",197,212,42],["Dunewater River","river",989,410,-69],["Sorrel River","river",905,463,58],["Crownrun River","river",993,312,-32],["Fen River","river",1136,370,-26],["Barrow River","river",407,230,-54],["Ostrel River","river",956,257,0],["Amberlin River","river",256,292,-75],["Calam River","river",1175,346,-35],["Ochre River","river",318,430,3],["Isel River","river",436,433,-25],["Greyrun River","river",155,218,-1]];
 const nameG=L.layerGroup().addTo(map);
@@ -330,7 +356,7 @@ function setNats(on){$('natbtn').setAttribute('aria-pressed',on);$('map').classL
 $('natbtn').onclick=()=>setNats($('natbtn').getAttribute('aria-pressed')!=='true');setNats(store.get('nats')!=='0');
 map.on('zoomend',natMarks);
 // ---- layers, 3 copies so the world wraps east-west
-const cache={};let overlays=[],cur=null;
+const cache={};let overlays=[],cur=null,pin=null,pinMs=[];
 async function getURL(k){
   if(cache[k])return cache[k];
   const res=await fetch(LAYERS[k]);const total=+res.headers.get('Content-Length')||0;
@@ -344,7 +370,7 @@ async function setLayer(k){
   if(!LAYERS[k])k='biome';cur=k;$('curl').textContent='Showing: '+LNAME[k];
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===k));
   $('legend').classList.toggle('r',k.startsWith('resources'));$('legend').classList.toggle('h',k==='height');$('legend').classList.toggle('b',k==='biome'||k==='resources');
-  store.set('layer',k);if(location.hash.slice(1)!==k)history.replaceState(null,'','#'+k);
+  store.set('layer',k);syncHash();
   if(!cache[k])$('load').hidden=false;
   let url;try{url=await getURL(k)}catch(e){$('load').textContent='Could not load this map layer. Try reloading.';return}
   if(cur!==k)return;
@@ -354,9 +380,61 @@ async function setLayer(k){
   $('load').hidden=true;
 }
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>setLayer(b.dataset.l)));
-window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==cur&&LAYERS[h])setLayer(h)});
+// share link: #layer, plus &pin=lat,lon when a marker is placed
+function readHash(){const o={};location.hash.slice(1).split('&').forEach(p=>{if(LAYERS[p])o.layer=p;const m=/^pin=(-?[\d.]+),(-?[\d.]+)$/.exec(p);if(m)o.pin=[+m[1],+m[2]]});return o}
+function syncHash(){const h='#'+cur+(pin?`&pin=${pin.lat.toFixed(2)},${pin.lon.toFixed(2)}`:'');if(location.hash!==h)history.replaceState(null,'',h)}
+window.addEventListener('hashchange',()=>{const h=readHash();if(h.layer&&h.layer!==cur)setLayer(h.layer);
+  if(h.pin&&(!pin||h.pin[0]!==+pin.lat.toFixed(2)||h.pin[1]!==+pin.lon.toFixed(2)))setPin(h.pin[0],h.pin[1],true);else if(!h.pin&&pin)clearPin()});
 if(innerWidth<=600)$('legend').open=false;
-setLayer(location.hash.slice(1)||store.get('layer')||'biome').then(loadElev);
+const H0=readHash();
+setLayer(H0.layer||store.get('layer')||'biome').then(()=>Promise.all([loadElev(),loadBiome()])).then(()=>{if(pin)pinMs[1].isPopupOpen()&&pinMs[1].setPopupContent(pinHTML())});
+
+// ---- coordinate search and marker
+const MAXLAT=H/2/PX_PER_DEG;
+function parseLL(s){const t=String(s).toUpperCase().match(/[-+]?\d+(?:\.\d+)?|[NSEW]|['′"″]/g)||[];const cs=[];let c=null,pend=null;
+  for(let i=0;i<t.length;i++){const k=t[i];
+    if(/[NSEW]/.test(k)){if(c&&!c.h)c.h=k;else pend=k;continue}
+    if(/['′"″]/.test(k))continue;
+    const nx=t[i+1],v=Math.abs(parseFloat(k));
+    if(c&&nx&&/['′]/.test(nx)&&c.m===undefined)c.m=v;
+    else if(c&&nx&&/["″]/.test(nx)&&c.s===undefined)c.s=v;
+    else{c={d:v,neg:k[0]==='-',h:pend||undefined};pend=null;cs.push(c)}}
+  if(cs.length!==2)return {err:'Enter a latitude and a longitude, e.g. 23.5N 41W or -12.5, 140.'};
+  const val=c=>{let v=c.d+(c.m||0)/60+(c.s||0)/3600;if(c.neg||c.h==='S'||c.h==='W')v=-v;return v};
+  let [a,b]=cs;if(/[EW]/.test(a.h||'')||/[NS]/.test(b.h||''))[a,b]=[b,a];
+  if(/[EW]/.test(a.h||'')||/[NS]/.test(b.h||''))return {err:'Give one north/south and one east/west value.'};
+  const lat=val(a),lon=val(b);
+  if(Math.abs(lat)>MAXLAT+1e-9)return {err:`The map runs from ${MAXLAT.toFixed(1)}°N to ${MAXLAT.toFixed(1)}°S.`};
+  if(Math.abs(lon)>180)return {err:'Longitude must be between 180°W and 180°E.'};
+  return {lat,lon}}
+const pinG=L.layerGroup().addTo(map),probeG=L.layerGroup().addTo(map);
+const pinXY=()=>({x:W/2+pin.lon*PX_PER_DEG,y:H/2-pin.lat*PX_PER_DEG});
+function pinHTML(){const {x,y}=pinXY(),b=biomeAt(x,y),e=elevTxt(elevAt(x,y));
+  return `<div class="pop"><b>Marker</b>${fmtLL(x,y)}${b?`<div>${b}</div>`:''}${e?`<div class="m">${e}</div>`:''}
+  <div class="row"><button class="btn" data-a="copy">Copy link</button><button class="btn" data-a="rm">Remove</button></div></div>`}
+// keep the open popup clear of the cards (phones stack cards above and below the map)
+function pinPopup(){const pp=L.popup({minWidth:200});pp.setContent(pinHTML);
+  Object.defineProperty(pp.options,'autoPanPaddingTopLeft',{get:()=>L.point(12,innerWidth<=600?Math.round(Math.max($('head').getBoundingClientRect().bottom,$('legend').getBoundingClientRect().bottom)+8):12)});
+  Object.defineProperty(pp.options,'autoPanPaddingBottomRight',{get:()=>L.point(innerWidth<=600?12:60,innerWidth<=600?Math.round(innerHeight-$('meas').getBoundingClientRect().top+8):12)});
+  return pp}
+function setPin(lat,lon,go){pin={lat,lon};pinG.clearLayers();if(go){probeG.clearLayers();$('foot').classList.remove('on')}const {x,y}=pinXY();
+  pinMs=[-1,0,1].map(i=>L.marker([-y,x+i*W],{keyboard:false,title:'Marker',icon:L.divIcon({className:'',iconSize:[0,0],popupAnchor:[0,-30],html:'<div class="pin"></div>'})})
+    .bindPopup(pinPopup()).addTo(pinG));
+  syncHash();if(!go)return;
+  const c=map.getCenter().lng;let k=Math.round((c-x)/W);if(Math.abs(k)>1)k=0;
+  map.setView([-y,x+k*W],Math.max(map.getZoom(),Math.min(0,fit()+1.5)),{animate:false});
+  setTimeout(()=>pinMs[1+k].openPopup(),50)}
+function clearPin(){pin=null;pinMs=[];pinG.clearLayers();syncHash()}
+map.on('popupopen',e=>{const el=e.popup.getElement();if(!el)return;
+  el.querySelectorAll('[data-a]').forEach(btn=>btn.onclick=ev=>{L.DomEvent.stop(ev);
+    if(btn.dataset.a==='rm'){map.closePopup();clearPin();return}
+    const url=location.href,done=()=>{btn.textContent='Copied'},fail=()=>{if(el.querySelector('input'))return;
+      const i=document.createElement('input');i.readOnly=true;i.value=url;i.setAttribute('aria-label','Link to this marker');btn.closest('.pop').appendChild(i);i.select();btn.textContent='Copy below'};
+    try{navigator.clipboard.writeText(url).then(done,fail)}catch(err){fail()}})});
+$('srch').addEventListener('submit',e=>{e.preventDefault();const r=parseLL($('sq').value);$('serr').textContent=r.err||'';if(r.err)return;
+  $('sq').blur();setPin(r.lat,r.lon,true)});
+$('sq').addEventListener('input',()=>{$('serr').textContent=''});
+if(H0.pin&&!parseLL(H0.pin.join(',')).err)setPin(H0.pin[0],H0.pin[1],true);
 
 // ---- measuring
 let mode=store.get('mode')==='flat'?'flat':'globe',measuring=false,tool=store.get('tool')==='area'?'area':'line',unit=store.get('unit')==='km'?'km':'mi';
@@ -450,7 +528,15 @@ map.on('moveend',()=>{const c=map.getCenter();let s=0;if(c.lng>W*1.5)s=-W;else i
   pts.forEach(p=>{p.x+=s;p.m.setLatLng([-p.y,p.x])});map.setView([c.lat,c.lng+s],map.getZoom(),{animate:false});redraw()});
 
 // ---- readouts
-map.on('mousemove',e=>{const y=-e.latlng.lat;$('coord').textContent=(y<0||y>H)?'Off the map':fmtLL(e.latlng.lng,y)+fmtElev(elevAt(e.latlng.lng,y))});
+map.on('mousemove',e=>{const y=-e.latlng.lat;$('coord').textContent=(y<0||y>H)?'Off the map':readAt(e.latlng.lng,y)});
+// click or tap: read out that spot (on touch screens the readout appears above the measure card, with a dot on the spot)
+const touch=matchMedia('(hover:none)');
+map.on('click',e=>{if(measuring)return;const x=e.latlng.lng,y=-e.latlng.lat;if(y<0||y>H)return;
+  $('coord').textContent=readAt(x,y);probeG.clearLayers();
+  if(touch.matches){$('foot').classList.add('on');placeFoot();
+    [-1,0,1].forEach(i=>L.marker([-y,x+i*W],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="probe"></div>'})}).addTo(probeG))}});
+function placeFoot(){$('foot').style.bottom=innerWidth<=600?Math.round(innerHeight-$('meas').getBoundingClientRect().top+8)+'px':''}
+addEventListener('resize',placeFoot);new ResizeObserver(placeFoot).observe($('meas'));
 function scale(){const z=map.getZoom(),c=map.getCenter();const lat=toLL(0,-c.lat).lat;
   let miPerScreenPx=MI_PER_PX/2**z;if(mode==='globe')miPerScreenPx*=Math.max(.05,Math.cos(rad(lat)));if(unit==='km')miPerScreenPx*=KM_PER_MI;
   const target=miPerScreenPx*110;const p=10**Math.floor(Math.log10(target));const nice=[1,2,5,10].map(k=>k*p).filter(v=>v<=target).pop()||p;
