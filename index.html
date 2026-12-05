@@ -42,13 +42,13 @@ h1{font:600 22px/1.05 'Barlow Condensed',Barlow,sans-serif;margin:0;letter-spaci
 .tgl .btn[aria-pressed=true]{border-color:var(--acc);background:var(--accs)}.tgl .btn[aria-pressed=true]::before{background:var(--acc);border-color:var(--acc)}
 .nl{position:absolute;left:0;top:0;white-space:nowrap;line-height:1;pointer-events:none;font-family:'Cormorant SC',Georgia,serif;font-weight:700;text-transform:uppercase;
  color:#2b2219;text-shadow:0 0 2px rgba(255,255,255,.9),0 0 5px rgba(255,255,255,.7)}
-.ct{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;white-space:nowrap;transform:translate(-5px,-50%);pointer-events:none;
- font:600 12px Barlow,sans-serif;color:#1d1a16;text-shadow:0 0 2px #fff,0 0 4px #fff}
-.ct b{width:8px;height:8px;border-radius:50%;background:#fff;border:2px solid #1d1a16;flex:none}
-.ct.cap b{width:12px;height:12px;background:#1d1a16;border:2px solid #fff;box-shadow:0 0 0 1px #1d1a16;position:relative}
-.ct.cap b::after{content:'';position:absolute;inset:2px;border-radius:50%;background:#fff}
-.ct.cap{font-weight:700;font-size:13px;transform:translate(-7px,-50%)}
-#map.zt .ct:not(.cap){display:none}
+.ct{position:absolute;left:0;top:0;display:flex;align-items:center;gap:.33em;white-space:nowrap;transform:translate(-.42em,-50%);pointer-events:none;
+ font:600 calc(var(--cs,1)*12px) Barlow,sans-serif;color:#1d1a16;text-shadow:0 0 2px #fff,0 0 4px #fff}
+.ct b{width:.67em;height:.67em;border-radius:50%;background:#fff;border:.17em solid #1d1a16;flex:none}
+.ct.cap b{width:.92em;height:.92em;background:#1d1a16;border:.15em solid #fff;box-shadow:0 0 0 .08em #1d1a16;position:relative}
+.ct.cap b::after{content:'';position:absolute;inset:.15em;border-radius:50%;background:#fff}
+.ct.cap{font-weight:700;font-size:calc(var(--cs,1)*13px);transform:translate(-.55em,-50%)}
+#map.zc .ct{display:none}#map.zx .pn{display:none}
 #map.nonat .nl,#map.nonat .ct,#map.nonat .natc{display:none}
 .pn{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;transform-origin:center;line-height:1;opacity:.78;
  text-shadow:0 0 2px rgba(255,255,255,.55),0 0 4px rgba(255,255,255,.35);color:#5b5246;font-family:Barlow,sans-serif;font-size:calc(var(--ls,1)*12px)}
@@ -131,22 +131,46 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .leaflet-control-zoom a{width:40px!important;height:40px!important;line-height:38px!important;font-size:20px!important}
 .lbl{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 6px;font:600 12px Barlow,sans-serif;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .lbl::before{display:none}
+/* compact chrome: small floating instruments so the map stays the star (PC and phone) */
+#ui{top:8px;left:8px;width:212px;gap:6px}
+.card{border-radius:9px}
+#head{padding:7px 9px}
+h1{font-size:15px}.by{font-size:11px;margin:0 0 6px}#curl{font-size:11.5px}
+#laybtn,#minbtn{min-height:24px;min-width:26px;font-size:15px;border-radius:6px}
+.seg{grid-template-columns:repeat(3,1fr);gap:4px}.seg .wide{grid-column:auto}
+.seg button,.btn{font-size:12px;min-height:26px;padding:2px 5px;border-radius:6px}
+.seg button{text-align:center;line-height:1.1;white-space:nowrap;font-size:11.5px;padding:2px 3px}.seg button small{display:none}
+.tgl{gap:4px;margin-top:4px}.tgl .btn{min-height:24px;font-size:11.5px}.tgl .btn::before{width:8px;height:8px;margin-right:5px}
+#srch{gap:4px;margin:0 0 6px}#srch input{min-height:26px;font-size:12px;padding:2px 7px;border-radius:6px}#srch .btn{min-height:26px}
+#meas{padding:6px 9px}.mhead{margin:-2px 0 6px}.mhead h2{font-size:14px}#mini{font-size:12px}#meas.min .mhead{margin:-2px 0}
+.mode{gap:4px;margin-top:6px}.mode button{min-height:24px;font-size:11.5px;padding:2px 4px}.tools .u{flex:0 0 34px}
+#mbtn{font-size:12px}#total{font-size:20px;margin:6px 0 0}#total span{font-size:12px}
+#hint{font-size:11px;margin:2px 0 4px}#note{font-size:11px;margin-top:5px}#legs{font-size:11.5px;max-height:90px}
+#foot{left:8px;bottom:8px;gap:6px}#coord,#scale{padding:3px 7px;font-size:11px}#sbar{height:4px;border-width:1.5px}
+#keys{position:absolute;z-index:1000;right:8px;bottom:8px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:calc(100% - 16px);max-height:calc(100% - 110px)}
+#keys>details{position:static;max-width:100%;padding:3px 6px;overflow:auto;min-height:0}
+#legend{display:none;max-height:none}#legend.r,#legend.b,#legend.h{display:block}
+#legend[open].b{width:min(460px,100%)}#legend[open].h{width:min(440px,100%)}#legend[open].r{width:auto}#legend:not([open]){width:auto!important}
+#keys summary{cursor:pointer;font-weight:600;font-size:12px;padding:2px 4px;min-height:22px;list-style-position:inside}
+#keys details[open] summary{margin-bottom:4px}
+#legend h2{font-size:11px;margin:2px 4px 4px}.sw{font-size:11px;gap:3px 10px;grid-template-columns:repeat(3,minmax(0,1fr))}.sw i{width:16px;height:11px}
+#legend img{height:96px}.hsub,#hnote{font-size:10.5px}.ht{font-size:10px}
+#natkey[hidden]{display:none}
+#ntab{border-collapse:collapse;font-size:11.5px;margin:0 2px 2px}
+#ntab th{font-weight:600;color:var(--mute);text-align:left;padding:1px 8px 3px 0;font-size:10.5px}
+#ntab td{padding:3px 8px 3px 0;border-top:1px solid var(--line);white-space:nowrap;vertical-align:top}
+#ntab td i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.25)}
+#ntab .n{text-align:right;font-variant-numeric:tabular-nums}#ntab small{display:block;color:var(--mute);font-size:10px}
+.leaflet-control-zoom a{width:28px!important;height:28px!important;line-height:26px!important;font-size:16px!important}
+.leaflet-touch .leaflet-bar a{width:28px;height:28px;line-height:26px}
 @media(max-width:600px){
- #ui{left:8px;right:8px;top:8px;width:auto}
- #head{padding:10px 12px}
- h1{font-size:19px;margin-bottom:2px}
- .seg{grid-template-columns:repeat(5,1fr)}.seg .wide{grid-column:auto}
- .seg button{text-align:center;font-size:13px;padding:4px}
- .seg button small{display:none}
- #meas{position:fixed;left:8px;right:8px;bottom:8px;padding:10px 12px}
- #legs,#note{display:none}
- #foot{display:none;left:8px;right:8px}#foot.on{display:flex}#foot #scale{display:none}
- #coord{white-space:normal;flex:1}
- #legend{bottom:auto;top:116px;right:8px;left:8px}
- .leaflet-top.leaflet-right{top:auto;bottom:200px}
- #legend img{height:96px}
+ #ui{left:6px;top:6px;width:min(200px,calc(100% - 52px))}
+ #srch input{font-size:16px}
  .sw{grid-template-columns:repeat(2,minmax(0,1fr))}
- #legend{max-height:calc(100% - 330px)}
+ #legend img{height:72px}
+ #keys{right:6px;bottom:6px;max-height:calc(100% - 60px)}
+ #foot{display:none;left:6px;right:auto;bottom:6px;max-width:calc(100% - 120px)}#foot.on{display:flex}#foot #scale{display:none}
+ #coord{white-space:normal}
 }
 @media(prefers-reduced-motion:reduce){.leaflet-zoom-anim .leaflet-zoom-animated{transition:none!important}}
 </style>
@@ -208,7 +232,12 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   <div id="coord" class="card">Move over the map</div>
 </div>
 
-<details id="legend" class="card" open>
+<div id="keys">
+<details id="natkey" class="card" hidden>
+  <summary>Nations</summary>
+  <table id="ntab"><thead><tr><th>Nation</th><th>Capital</th><th class="n">Land area</th></tr></thead><tbody></tbody></table>
+</details>
+<details id="legend" class="card">
   <summary>Map key</summary>
   <div id="bkey">
     <h2>Biomes</h2>
@@ -224,6 +253,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
     <div class="scroll"><img src="legend.webp" alt="Resource map key: oil, gas, coal, iron, copper, gold and silver, bauxite, nickel group, uranium, rare earth elements, gemstones, potash, hydroelectric, geothermal, fishing grounds, solar potential, world-class deposits"></div>
   </div>
 </details>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
@@ -294,7 +324,7 @@ const nameG=L.layerGroup().addTo(map);
 // span (optional, preview px): letters are spread so the name stretches across the feature
 NAMES.forEach(([n,t,x,y,a,sp])=>[-1,0,1].forEach(i=>L.marker([-y*4,x*4+i*W],{interactive:false,keyboard:false,
   icon:L.divIcon({className:'',iconSize:[0,0],html:`<span class="pn ${t}"${sp?` data-span="${sp}"`:''} style="transform:translate(-50%,-50%) rotate(${a}deg)">${n}</span>`})}).addTo(nameG)));
-function spreadNames(){const k=2**Math.min(map.getZoom(),-.5)*4;document.querySelectorAll('.pn[data-span]').forEach(el=>{
+function spreadNames(){const k=2**map.getZoom()*4;document.querySelectorAll('.pn[data-span]').forEach(el=>{
   el.style.letterSpacing='0px';el.style.paddingLeft='0px';const w=el.offsetWidth;if(!w)return;
   const fs=parseFloat(getComputedStyle(el).fontSize),n=el.textContent.length;
   const ls=Math.max(fs*.08,Math.min(fs*.7,(el.dataset.span*k-w)/(n-1)));
@@ -303,9 +333,9 @@ function setNames(on){$('lblbtn').setAttribute('aria-pressed',on);$('map').class
 $('lblbtn').onclick=()=>setNames($('lblbtn').getAttribute('aria-pressed')!=='true');
 setNames(store.get('names')!=='0');
 // label size follows how wide the world is on screen (1 = world drawn 1440 px wide)
-// labels keep one fixed on-screen size at every zoom (zoom in to read crowded areas); only the busiest types hide when zoomed far out
-const nameZoom=()=>{const r=W*2**map.getZoom()/1440*Math.min(1,innerWidth/1100)**.7;$('map').style.setProperty('--ls',innerWidth<=600?'.55':'.7');
-  $('map').classList.toggle('zl',r<.85);$('map').classList.toggle('zt',r<.5);requestAnimationFrame(spreadNames)};
+// labels are printed onto the map like an atlas: they grow and shrink with it, and each kind disappears once it gets too small to read
+const LREF=1.5;const nameZoom=()=>{const k=2**map.getZoom()*4,ls=k/LREF,m=$('map');m.style.setProperty('--ls',ls.toFixed(4));m.style.setProperty('--cs',ls.toFixed(4));
+  m.classList.toggle('zl',ls<.6);m.classList.toggle('zt',ls<.42);m.classList.toggle('zx',ls<.22);m.classList.toggle('zc',ls<.6);requestAnimationFrame(spreadNames)};
 map.on('zoomend',nameZoom);addEventListener('resize',nameZoom);nameZoom();
 if(document.fonts)document.fonts.ready.then(spreadNames);
 // ---- nations (published from the private nations editor; grid 1440x683, sparse run-length rows)
@@ -342,9 +372,9 @@ function natRender(d){const GW=1440,GH=683,TS=2,ns=d.nations||[],idx={};ns.forEa
 function natImage(src){natOv.forEach(o=>o.remove());natOv=[-1,0,1].map(i=>L.imageOverlay(src,[[-H,i*W],[0,(i+1)*W]],{interactive:false,className:'natc natlo',pane:'natp'}).addTo(map));natMarks();
   hiReady.then(()=>hiOK&&fetch('tiles/nations/index.json').then(r=>r.ok?r.json():null).then(a=>{if(!a)return;
     natOv.push(new WrapTiles('',tileOpt({dir:'nations',pane:'natp',className:'natc',have:new Set(a)})).addTo(map));$('map').classList.add('nathi')}).catch(()=>{}))}
-function natMarks(){natG.clearLayers();if(!natData)return;const k=2**Math.min(map.getZoom(),-.5)*4;
+function natMarks(){natG.clearLayers();if(!natData)return;const k=2**map.getZoom()*4;
   (natData.nations||[]).forEach(n=>{const lb=n.label||{};const txt=lb.style==='title'?n.name:String(n.name).toUpperCase();
-    const fs=+lb.size||22;
+    const fs=(+lb.size||22)*k/1.1;if(fs<5)return;
     [-1,0,1].forEach(i=>{L.marker([-lb.y*4,lb.x*4+i*W],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],
       html:`<span class="nl" data-nspan="${+lb.span||0}" style="font-size:${fs.toFixed(1)}px;transform:translate(-50%,-50%) rotate(${+lb.a||0}deg)">${esc(txt)}</span>`})}).addTo(natG);
       (n.cities||[]).forEach(c=>L.marker([-c.y*4,c.x*4+i*W],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],
@@ -352,7 +382,11 @@ function natMarks(){natG.clearLayers();if(!natData)return;const k=2**Math.min(ma
   requestAnimationFrame(()=>{document.querySelectorAll('.nl').forEach(el=>{const sp=+el.dataset.nspan,fs=parseFloat(el.style.fontSize);let ls=fs*.12;
     if(sp>0){const w=el.offsetWidth,n=el.textContent.length;ls=Math.max(fs*.05,Math.min(fs*1.2,(sp*k-w)/Math.max(1,n-1)))}el.style.letterSpacing=ls+'px';el.style.paddingLeft=ls+'px'})})}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-fetch('nations.json').then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.nations)&&d.nations.length){natData=d;if(d.image)natImage(d.image);else natRender(d)}else $('natbtn').hidden=true}).catch(()=>{$('natbtn').hidden=true});
+function natKey(d){const fm=v=>v>=1e6?(v/1e6).toFixed(2)+'M':Math.round(v).toLocaleString();
+  const rows=[...d.nations].sort((a,b)=>(b.area_mi2||0)-(a.area_mi2||0)).map(n=>{const cap=(n.cities||[]).find(c=>c.cap);const a=n.area_mi2||0;
+    return `<tr><td><i style="background:${esc(n.color)}"></i>${esc(n.name)}</td><td>${cap?esc(cap.name):'–'}</td><td class="n">${a?fm(a)+' sq mi<small>'+fm(a*2.589988)+' km²</small>':'–'}</td></tr>`});
+  $('ntab').tBodies[0].innerHTML=rows.join('');$('natkey').hidden=false}
+fetch('nations.json').then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.nations)&&d.nations.length){natData=d;natKey(d);if(d.image)natImage(d.image);else natRender(d)}else $('natbtn').hidden=true}).catch(()=>{$('natbtn').hidden=true});
 function setNats(on){$('natbtn').setAttribute('aria-pressed',on);$('map').classList.toggle('nonat',!on);store.set('nats',on?'1':'0')}
 $('natbtn').onclick=()=>setNats($('natbtn').getAttribute('aria-pressed')!=='true');setNats(store.get('nats')!=='0');
 map.on('zoomend',natMarks);
@@ -386,7 +420,6 @@ function readHash(){const o={};location.hash.slice(1).split('&').forEach(p=>{if(
 function syncHash(){const h='#'+cur+(pin?`&pin=${pin.lat.toFixed(2)},${pin.lon.toFixed(2)}`:'');if(location.hash!==h)history.replaceState(null,'',h)}
 window.addEventListener('hashchange',()=>{const h=readHash();if(h.layer&&h.layer!==cur)setLayer(h.layer);
   if(h.pin&&(!pin||h.pin[0]!==+pin.lat.toFixed(2)||h.pin[1]!==+pin.lon.toFixed(2)))setPin(h.pin[0],h.pin[1],true);else if(!h.pin&&pin)clearPin()});
-if(innerWidth<=600)$('legend').open=false;
 const H0=readHash();
 setLayer(H0.layer||store.get('layer')||'biome').then(()=>Promise.all([loadElev(),loadBiome()])).then(()=>{if(pin)pinMs[1].isPopupOpen()&&pinMs[1].setPopupContent(pinHTML())});
 
@@ -516,13 +549,10 @@ document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>
 document.querySelectorAll('[data-u]').forEach(b=>b.addEventListener('click',()=>setUnit(b.dataset.u)));
 setMode(mode);setTool(tool);setUnit(unit);
 function setLay(m){$('head').classList.toggle('min',m);$('laybtn').textContent=m?'+':'–';$('laybtn').title=m?'Show layers':'Hide layers';$('laybtn').setAttribute('aria-expanded',!m);store.set('layMin',m?'1':'0')}
-$('laybtn').onclick=()=>setLay(!$('head').classList.contains('min'));setLay(store.get('layMin')==='1');
-// phones: keep the map key just below the layers card, whatever its height
-function placeKey(){const lg=$('legend');if(innerWidth>600){lg.style.top='';return}lg.style.top=Math.round($('head').getBoundingClientRect().bottom+8)+'px'}
-addEventListener('resize',placeKey);new ResizeObserver(placeKey).observe($('head'));placeKey();
+$('laybtn').onclick=()=>setLay(!$('head').classList.contains('min'));{const v=store.get('layMin');setLay(v===null?innerWidth<=600:v==='1')}
 function setMin(m){$('meas').classList.toggle('min',m);$('minbtn').textContent=m?'+':'–';$('minbtn').title=m?'Expand':'Minimize';$('minbtn').setAttribute('aria-expanded',!m);store.set('measMin',m?'1':'0')}
 $('minbtn').onclick=()=>setMin(!$('meas').classList.contains('min'));
-{const v=store.get('measMin');setMin(v===null?innerWidth<=600:v==='1')}
+{const v=store.get('measMin');setMin(v===null?true:v==='1')}
 
 // ---- wrap: keep the view centred on the middle copy
 map.on('moveend',()=>{const c=map.getCenter();let s=0;if(c.lng>W*1.5)s=-W;else if(c.lng<-W*.5)s=W;if(!s)return;
@@ -536,7 +566,7 @@ map.on('click',e=>{if(measuring)return;const x=e.latlng.lng,y=-e.latlng.lat;if(y
   $('coord').textContent=readAt(x,y);probeG.clearLayers();
   if(touch.matches){$('foot').classList.add('on');placeFoot();
     [-1,0,1].forEach(i=>L.marker([-y,x+i*W],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="probe"></div>'})}).addTo(probeG))}});
-function placeFoot(){$('foot').style.bottom=innerWidth<=600?Math.round(innerHeight-$('meas').getBoundingClientRect().top+8)+'px':''}
+function placeFoot(){$('foot').style.bottom=''}
 addEventListener('resize',placeFoot);new ResizeObserver(placeFoot).observe($('meas'));
 function scale(){const z=map.getZoom(),c=map.getCenter();const lat=toLL(0,-c.lat).lat;
   let miPerScreenPx=MI_PER_PX/2**z;if(mode==='globe')miPerScreenPx*=Math.max(.05,Math.cos(rad(lat)));if(unit==='km')miPerScreenPx*=KM_PER_MI;
