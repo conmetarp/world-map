@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alt RP III World Map</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working atlas, quiet chrome so the hand-drawn world stays the star
+   IDEA: a surveyor's chart table: the map fills the sheet, instruments float on it
+   PICTURE: the map itself, edge to edge, wrapping east-west like a globe
+   COLOUR and TYPE: the map's own ocean blue, white cards, one survey-orange accent; Barlow + Barlow Condensed
+   LAYOUT: full-bleed map, layer card top-left, ruler card below it, readout and scale at the foot */
+:root{color-scheme:light dark;--sea:#5f7fb0;--card:light-dark(#ffffff,#1b2230);--ink:light-dark(#18202c,#e9eef6);--mute:light-dark(#5a6576,#9aa7ba);--line:light-dark(#dfe4ec,#2d3747);--acc:#f26b1d;--accs:light-dark(#fff1e8,#3a2414)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--sea);color:var(--ink);font:15px/1.4 Barlow,system-ui,sans-serif}
+#map{position:absolute;inset:0;background:var(--sea)}
+#map.pix img.wl{image-rendering:pixelated}
+#map.measuring{cursor:crosshair}
+.card{background:var(--card);border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.18),0 8px 24px rgba(0,0,0,.12);border:1px solid var(--line)}
+#ui{position:absolute;z-index:1000;top:12px;left:12px;width:300px;display:flex;flex-direction:column;gap:10px;max-height:calc(100% - 24px)}
+#head{padding:12px 14px 10px}
+h1{font:600 22px/1.05 'Barlow Condensed',Barlow,sans-serif;margin:0;letter-spacing:.2px}
+.by{margin:2px 0 8px;font-size:13px;color:var(--mute)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button,.btn{font:500 14px Barlow,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:6px 10px;cursor:pointer;text-align:left}
+.seg button[aria-pressed=true],.mode button[aria-pressed=true]{border-color:var(--acc);background:var(--accs);box-shadow:inset 0 0 0 1px var(--acc)}
+.seg button small{display:block;color:var(--mute);font-size:12px}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#meas{padding:12px 14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#mbtn{flex:1;text-align:center;font-weight:600}
+#mbtn[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{flex:none;text-align:center;min-width:44px}
+.btn:disabled{opacity:.4;cursor:default}
+#total{font:600 30px/1.05 'Barlow Condensed',Barlow,sans-serif;margin:10px 0 2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#total sup{font-size:.55em}
+#total span{font-size:18px;color:var(--mute);font-weight:600;margin-left:6px}
+#hint{color:var(--mute);font-size:13px;margin:2px 0 8px}
+#legs{list-style:none;margin:0;padding:0;max-height:140px;overflow:auto;font-size:13px;font-variant-numeric:tabular-nums}
+#legs li{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:4px 0;white-space:nowrap}
+#legs li b{font-weight:500;color:var(--mute)}
+.mode{display:flex;gap:6px;margin-top:8px;font-size:13px}
+.tools{margin:0 0 8px}
+.mhead{display:flex;align-items:center;gap:8px;margin:-4px 0 8px}
+.mhead h2{font:600 18px/1 'Barlow Condensed',Barlow,sans-serif;margin:0}
+#mini{flex:1;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
+#minbtn{min-height:36px;min-width:40px;font-size:20px;line-height:1;padding:0}
+#meas.min .mhead{margin:-4px 0 -4px}#meas.min #mbody{display:none}
+#meas:not(.min) #mini{visibility:hidden}.tools .u{flex:0 0 44px}
+.mode button{flex:1;min-height:34px;font-size:13px;text-align:center;padding:4px 6px}
+#note{font-size:12px;color:var(--mute);margin:8px 0 0}
+#foot{position:absolute;z-index:1000;left:12px;bottom:12px;display:flex;gap:8px;align-items:flex-end}
+#coord,#scale{padding:6px 10px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#sbar{height:6px;border:2px solid var(--ink);border-top:0;margin-top:3px}
+#legend{position:absolute;z-index:1000;right:12px;bottom:12px;max-width:min(860px,calc(100% - 24px));padding:8px;display:none}
+#legend.r,#legend.b{display:block}
+#legend.b{width:min(660px,calc(100% - 24px))}#legend.r{width:auto}
+#legend .scroll{overflow-x:auto}
+#legend img{display:block;height:128px;border-radius:6px}
+#legend{max-height:calc(100% - 24px);overflow:auto}
+#legend h2{font:600 13px Barlow,sans-serif;color:var(--mute);margin:4px 6px 6px}
+#rkey,#bkey{display:none}#legend.r #rkey,#legend.b #bkey{display:block}
+#legend.r.b #rkey{margin-top:10px}
+.sw{list-style:none;margin:0;padding:0 4px 4px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 14px;font-size:13px}
+.sw li{display:flex;gap:8px;align-items:center;line-height:1.2}
+.sw i{flex:none;width:22px;height:16px;border-radius:3px;border:1px solid rgba(0,0,0,.18)}
+#legend summary{cursor:pointer;font-weight:600;font-size:13px;padding:4px 6px;min-height:28px;list-style-position:inside}
+#legend[open] summary{margin-bottom:6px}
+#load{position:absolute;z-index:1001;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 18px;font-weight:500}
+#load[hidden]{display:none}
+.vx{width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;border:3px solid var(--acc);box-shadow:0 1px 3px rgba(0,0,0,.4);cursor:grab}
+.vx.first{background:var(--acc)}
+.leaflet-container{font:inherit;background:var(--sea)}
+.leaflet-control-zoom a{width:40px!important;height:40px!important;line-height:38px!important;font-size:20px!important}
+.lbl{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 6px;font:600 12px Barlow,sans-serif;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.lbl::before{display:none}
+@media(max-width:600px){
+ #ui{left:8px;right:8px;top:8px;width:auto}
+ #head{padding:10px 12px}
+ h1{font-size:19px;margin-bottom:6px}
+ .seg{grid-template-columns:repeat(4,1fr)}
+ .seg button{text-align:center;font-size:13px;padding:4px}
+ .seg button small{display:none}
+ #meas{position:fixed;left:8px;right:8px;bottom:8px;padding:10px 12px}
+ #legs,#note{display:none}
+ #foot{bottom:auto;top:auto;display:none}
+ #legend{bottom:auto;top:116px;right:8px;left:8px}
+ .leaflet-top.leaflet-right{top:auto;bottom:200px}
+ #legend img{height:96px}
+ .sw{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #legend{max-height:calc(100% - 330px)}
+}
+@media(prefers-reduced-motion:reduce){.leaflet-zoom-anim .leaflet-zoom-animated{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="map" aria-label="World map"></div>
+<div id="load" class="card">Loading map…</div>
+
+<div id="ui">
+  <section id="head" class="card">
+    <h1>Alt RP III world atlas</h1>
+    <p class="by">by The Nontin</p>
+    <div class="seg" role="group" aria-label="Map layer">
+      <button data-l="biome">Biomes<small>Terrain & climate</small></button>
+      <button data-l="blank">Plain<small>Coasts & rivers</small></button>
+      <button data-l="resources">Resources<small>On biomes</small></button>
+      <button data-l="resources-plain">Res. plain<small>On plain map</small></button>
+    </div>
+  </section>
+  <section id="meas" class="card">
+    <div class="mhead">
+      <h2>Measure</h2>
+      <span id="mini" aria-live="polite"></span>
+      <button id="minbtn" class="btn sm" aria-expanded="true" aria-controls="mbody" title="Minimize">–</button>
+    </div>
+    <div id="mbody">
+    <div class="mode tools" role="group" aria-label="Measure">
+      <button class="btn" data-t="line">Distance</button>
+      <button class="btn" data-t="area">Area</button>
+      <button class="btn u" data-u="mi" title="Miles and square miles">mi</button>
+      <button class="btn u" data-u="km" title="Kilometres and square kilometres">km</button>
+    </div>
+    <div class="row">
+      <button id="mbtn" class="btn" aria-pressed="false">Measure distance</button>
+      <button id="undo" class="btn sm" title="Remove last point" disabled>Undo</button>
+      <button id="clr" class="btn sm" title="Clear measurement" disabled>Clear</button>
+    </div>
+    <div id="total" aria-live="polite">0 mi<span>0 km</span></div>
+    <p id="hint">Turn on Measure, then click points on the map. Drag a point to move it.</p>
+    <ul id="legs"></ul>
+    <div class="mode" role="group" aria-label="Distance model">
+      <button class="btn" data-m="globe">Globe (great circle)</button>
+      <button class="btn" data-m="flat">Flat map</button>
+    </div>
+    <p id="note"></p>
+    </div>
+  </section>
+</div>
+
+<div id="foot">
+  <div id="scale" class="card"><span id="stxt">500 mi</span><div id="sbar" style="width:80px"></div></div>
+  <div id="coord" class="card">Move over the map</div>
+</div>
+
+<details id="legend" class="card" open>
+  <summary>Map key</summary>
+  <div id="bkey">
+    <h2>Biomes</h2>
+    <ul class="sw" id="bsw"></ul>
+  </div>
+  <div id="rkey">
+    <h2>Resources</h2>
+    <div class="scroll"><img src="legend.webp" alt="Resource map key: oil, gas, coal, iron, copper, gold and silver, bauxite, nickel group, uranium, gemstones, potash, hydroelectric, geothermal, fishing grounds, solar potential, world-class deposits"></div>
+  </div>
+</details>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+{
+const W=5760,H=2733;
+// Calibration: Earth-sized world. Full map width = 360 deg = 24,901 mi at the equator (original scale bar removed)
+const MI_PER_PX=24901/5760, KM_PER_MI=1.609344;
+// Equirectangular assumption: full width = 360 deg of longitude, same px/deg vertically, map centred on the equator
+const PX_PER_DEG=W/360, CIRC_MI=W*MI_PER_PX, R_MI=CIRC_MI/(2*Math.PI);
+const LAYERS={biome:'biome.webp',blank:'blank.webp',resources:'res-biome.webp','resources-plain':'res-blank.webp'};
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+const map=L.map('map',{crs:L.CRS.Simple,minZoom:-3,maxZoom:2.5,zoomSnap:.25,zoomDelta:.5,wheelPxPerZoomLevel:90,
+  attributionControl:false,zoomControl:false,maxBounds:[[-H-300,-1e7],[300,1e7]],maxBoundsViscosity:1,doubleClickZoom:true});
+L.control.zoom({position:'topright'}).addTo(map);
+const fit=()=>{const s=map.getSize();const z=Math.log2(Math.max(s.x/W,s.y*.5/H));map.setMinZoom(Math.floor(Math.log2(s.x/W)*4)/4-.75);return z};
+map.setView([-H/2,W/2],fit());
+
+// px <-> lat/lon (map coords: lat = -y, lng = x)
+const toLL=(x,y)=>({lon:(x-W/2)/PX_PER_DEG,lat:(H/2-y)/PX_PER_DEG});
+const rad=d=>d*Math.PI/180;
+function fmtLL(x,y){let {lat,lon}=toLL(x,y);lon=((lon+180)%360+360)%360-180;
+  return `${Math.abs(lat).toFixed(1)}°${lat>=0?'N':'S'}  ${Math.abs(lon).toFixed(1)}°${lon>=0?'E':'W'}`}
+
+// ---- biome key (colours sampled from the biome map)
+const BIOMES=[['#fbe79f','Hot desert'],['#d2d082','Savanna'],['#c8d68f','Grassland'],['#b6d95d','Tropical seasonal forest'],
+ ['#7dcb35','Tropical rainforest'],['#29bc56','Temperate deciduous forest'],['#409c43','Temperate rainforest'],['#0b9131','Wetland'],
+ ['#4b6b32','Taiga (boreal forest)'],['#96784b','Tundra'],['#d5e7eb','Glacier'],['#eef6fc','Ice cap'],
+ ['#90ace0','Lake'],['#8ba4ca','Shallow sea (continental shelf)'],['#6b8bbc','Deep ocean'],['#f2f4f7','Sea ice (floes)']];
+$('bsw').innerHTML=BIOMES.map(([c,n])=>`<li><i style="background:${c}"></i>${n}</li>`).join('');
+// ---- layers, 3 copies so the world wraps east-west
+const cache={};let overlays=[],cur=null;
+async function getURL(k){
+  if(cache[k])return cache[k];
+  const res=await fetch(LAYERS[k]);const total=+res.headers.get('Content-Length')||0;
+  const rd=res.body.getReader();const parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
+    $('load').textContent=`Loading map… ${(got/1048576).toFixed(1)}${total?' of '+(total/1048576).toFixed(1):''} MB`}
+  return cache[k]=URL.createObjectURL(new Blob(parts,{type:'image/webp'}));
+}
+async function setLayer(k){
+  if(!LAYERS[k])k='biome';cur=k;
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===k));
+  $('legend').classList.toggle('r',k.startsWith('resources'));$('legend').classList.toggle('b',k==='biome'||k==='resources');
+  store.set('layer',k);if(location.hash.slice(1)!==k)history.replaceState(null,'','#'+k);
+  if(!cache[k])$('load').hidden=false;
+  let url;try{url=await getURL(k)}catch(e){$('load').textContent='Could not load this map layer. Try reloading.';return}
+  if(cur!==k)return;
+  overlays.forEach(o=>o.remove());
+  overlays=[-1,0,1].map(i=>L.imageOverlay(url,[[-H,i*W],[0,(i+1)*W]],{className:'wl',interactive:false}).addTo(map));
+  $('load').hidden=true;
+}
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>setLayer(b.dataset.l)));
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==cur&&LAYERS[h])setLayer(h)});
+if(innerWidth<=600)$('legend').open=false;
+setLayer(location.hash.slice(1)||store.get('layer')||'biome');
+
+// ---- measuring
+let mode=store.get('mode')==='flat'?'flat':'globe',measuring=false,tool=store.get('tool')==='area'?'area':'line',unit=store.get('unit')==='km'?'km':'mi';
+const KM2_PER_MI2=KM_PER_MI**2;
+const pts=[];// {x,y,m:marker}
+const lineG=L.layerGroup().addTo(map);
+function gcMi(a,b){const A=toLL(a.x,a.y),B=toLL(b.x,b.y);const p1=rad(A.lat),p2=rad(B.lat),dl=rad(B.lon-A.lon);
+  const h=Math.sin((p2-p1)/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R_MI*Math.asin(Math.min(1,Math.sqrt(h)))}
+function flatMi(a,b){let dx=Math.abs(a.x-b.x)%W;dx=Math.min(dx,W-dx);return Math.hypot(dx,a.y-b.y)*MI_PER_PX}
+const dist=(a,b)=>mode==='globe'?gcMi(a,b):flatMi(a,b);
+function path(a,b){// returns list of [lat,lng] in map coords
+  if(mode==='flat'){let bx=b.x;while(bx-a.x>W/2)bx-=W;while(a.x-bx>W/2)bx+=W;return [[-a.y,a.x],[-b.y,bx]]}
+  const A=toLL(a.x,a.y),B=toLL(b.x,b.y);const v=o=>{const la=rad(o.lat),lo=rad(o.lon);return[Math.cos(la)*Math.cos(lo),Math.cos(la)*Math.sin(lo),Math.sin(la)]};
+  const p=v(A),q=v(B);const dot=Math.max(-1,Math.min(1,p[0]*q[0]+p[1]*q[1]+p[2]*q[2]));const om=Math.acos(dot);
+  const n=Math.max(2,Math.ceil(om*180/Math.PI/1.5));const out=[];let prev=A.lon;
+  for(let i=0;i<=n;i++){const t=i/n;let s1=1-t,s2=t;if(om>1e-9){s1=Math.sin((1-t)*om)/Math.sin(om);s2=Math.sin(t*om)/Math.sin(om)}
+    const x=s1*p[0]+s2*q[0],y=s1*p[1]+s2*q[1],z=s1*p[2]+s2*q[2];
+    let lon=Math.atan2(y,x)*180/Math.PI;const lat=Math.atan2(z,Math.hypot(x,y))*180/Math.PI;
+    while(lon-prev>180)lon-=360;while(prev-lon>180)lon+=360;prev=lon;
+    out.push([-(H/2-lat*PX_PER_DEG),lon*PX_PER_DEG+W/2+(a.x-(A.lon*PX_PER_DEG+W/2))])}
+  return out}
+const fmt=mi=>mi<10?mi.toFixed(1):Math.round(mi).toLocaleString();
+function ringArea(){// square miles
+  const ring=[];for(let i=0;i<pts.length;i++){const ll=path(pts[i],pts[(i+1)%pts.length]);ll.slice(0,-1).forEach(p=>ring.push(p))}
+  if(mode==='flat'){let s=0;for(let i=0;i<ring.length;i++){const [y1,x1]=ring[i],[y2,x2]=ring[(i+1)%ring.length];s+=x1*y2-x2*y1}return Math.abs(s/2)*MI_PER_PX**2}
+  let s=0;for(let i=0;i<ring.length;i++){const [m1,x1]=ring[i],[m2,x2]=ring[(i+1)%ring.length];
+    const a=toLL(x1,-m1),b=toLL(x2,-m2);s+=rad(b.lon-a.lon)*(2+Math.sin(rad(a.lat))+Math.sin(rad(b.lat)))}
+  return Math.abs(s*R_MI*R_MI/2)}
+const fmtA=v=>v<10?v.toFixed(1):Math.round(v).toLocaleString();
+const big=(mi,a)=>{const k=a?mi*KM2_PER_MI2:mi*KM_PER_MI,u=unit==='mi'?'mi':'km',o=unit==='mi'?'km':'mi',ov=unit==='mi'?k:mi,pv=unit==='mi'?mi:k,f=a?fmtA:fmt;
+  return a?`${f(pv)} ${u}<sup>2</sup><span>${f(ov)} ${o}²</span>`:`${f(pv)} ${u}<span>${f(ov)} ${o}</span>`};
+const one=mi=>unit==='mi'?`${fmt(mi)} mi`:`${fmt(mi*KM_PER_MI)} km`;
+function redraw(){
+  lineG.clearLayers();let tot=0;const rows=[];const area=tool==='area';const n=pts.length;
+  const edges=[];for(let i=1;i<n;i++)edges.push([i-1,i]);if(area&&n>=3)edges.push([n-1,0]);
+  if(area&&n>=3){const ring=[];edges.forEach(([i,j])=>path(pts[i],pts[j]).forEach(p=>ring.push(p)));
+    L.polygon(ring,{stroke:false,fillColor:'#f26b1d',fillOpacity:.18,interactive:false}).addTo(lineG)}
+  edges.forEach(([i,j],k)=>{const d=dist(pts[i],pts[j]);tot+=d;const ll=path(pts[i],pts[j]);
+    L.polyline(ll,{color:'#fff',weight:6,opacity:.9,interactive:false}).addTo(lineG);
+    L.polyline(ll,{color:'#f26b1d',weight:3,dashArray:'8 6',interactive:false}).addTo(lineG);
+    if(!area){L.tooltip({permanent:true,direction:'top',className:'lbl',offset:[0,-4]}).setLatLng(ll[Math.floor(ll.length/2)]).setContent(one(d)).addTo(lineG);
+      rows.push(`<li><b>Leg ${k+1}</b>${fmt(d)} mi · ${fmt(d*KM_PER_MI)} km</li>`)}});
+  if(area){const A=n>=3?ringArea():0;$('total').innerHTML=big(A,true);
+    if(n>=3)rows.push(`<li><b>Perimeter</b>${fmt(tot)} mi · ${fmt(tot*KM_PER_MI)} km</li>`,`<li><b>Corners</b>${n}</li>`)}
+  else $('total').innerHTML=big(tot,false);
+  $('legs').innerHTML=rows.join('');
+  $('mini').textContent=(measuring?'● ':'')+(n?$('total').firstChild.textContent.trim()+(area?'²':''):(area?'Area':'Distance'));
+  pts.forEach((p,i)=>p.m.getElement()&&p.m.getElement().classList.toggle('first',i===0));
+  $('undo').disabled=$('clr').disabled=!n;
+  $('hint').textContent=measuring
+    ?(area?(n<3?`Click to outline the area (${3-n} more point${3-n>1?'s':''} needed). The shape closes itself.`:'Keep clicking to add corners. Drag to move, right-click a corner to remove it. Esc to finish.')
+          :(n?'Click to add more points. Drag to move, right-click a point to remove it. Esc to finish.':'Click on the map to place your first point.'))
+    :(n?'Measurement kept. Turn on Measure to add more points.':`Turn on Measure, then click points on the map to ${area?'outline an area':'trace a route'}.`);
+}
+function addPt(x,y){
+  const m=L.marker([-y,x],{draggable:true,icon:L.divIcon({className:'',html:'<div class="vx"></div>',iconSize:[0,0]}),keyboard:false}).addTo(map);
+  const p={x,y,m};pts.push(p);
+  m.on('drag',e=>{const l=e.target.getLatLng();p.x=l.lng;p.y=Math.max(0,Math.min(H,-l.lat));redraw()});
+  m.on('contextmenu',e=>{L.DomEvent.preventDefault(e.originalEvent);m.remove();pts.splice(pts.indexOf(p),1);redraw()});
+  redraw()}
+function setMeasuring(on){measuring=on;$('mbtn').setAttribute('aria-pressed',on);$('mbtn').textContent=on?'Done measuring':(tool==='area'?'Measure area':'Measure distance');
+  $('map').classList.toggle('measuring',on);map.doubleClickZoom[on?'disable':'enable']();redraw()}
+$('mbtn').onclick=()=>setMeasuring(!measuring);
+$('undo').onclick=()=>{const p=pts.pop();if(p)p.m.remove();redraw()};
+$('clr').onclick=()=>{pts.splice(0).forEach(p=>p.m.remove());redraw()};
+map.on('click',e=>{if(!measuring)return;const y=-e.latlng.lat;if(y<0||y>H)return;addPt(e.latlng.lng,y)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&measuring)setMeasuring(false);
+  if((e.key==='Backspace'||e.key==='Delete')&&measuring&&pts.length&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('undo').click()}});
+function setMode(m){mode=m;store.set('mode',m);document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  $('note').textContent=m==='globe'
+    ?`Treats the map as an Earth-sized globe (equirectangular projection, 24,901 mi around the equator). Routes curve like real flight paths, and distances and areas near the poles shrink as they would on a globe.`
+    :`Straight lines at the equator's scale (1 px = ${MI_PER_PX.toFixed(2)} mi). Accurate near the equator, overstates east-west distances and areas toward the poles.`;
+  redraw();if(typeof scale==='function')scale()}
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+function setTool(t){tool=t;store.set('tool',t);document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));setMeasuring(measuring)}
+function setUnit(u){unit=u;store.set('unit',u);document.querySelectorAll('[data-u]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===u));redraw();if(typeof scale==='function')scale()}
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.t)));
+document.querySelectorAll('[data-u]').forEach(b=>b.addEventListener('click',()=>setUnit(b.dataset.u)));
+setMode(mode);setTool(tool);setUnit(unit);
+function setMin(m){$('meas').classList.toggle('min',m);$('minbtn').textContent=m?'+':'–';$('minbtn').title=m?'Expand':'Minimize';$('minbtn').setAttribute('aria-expanded',!m);store.set('measMin',m?'1':'0')}
+$('minbtn').onclick=()=>setMin(!$('meas').classList.contains('min'));
+{const v=store.get('measMin');setMin(v===null?innerWidth<=600:v==='1')}
+
+// ---- wrap: keep the view centred on the middle copy
+map.on('moveend',()=>{const c=map.getCenter();let s=0;if(c.lng>W*1.5)s=-W;else if(c.lng<-W*.5)s=W;if(!s)return;
+  pts.forEach(p=>{p.x+=s;p.m.setLatLng([-p.y,p.x])});map.setView([c.lat,c.lng+s],map.getZoom(),{animate:false});redraw()});
+
+// ---- readouts
+map.on('mousemove',e=>{const y=-e.latlng.lat;$('coord').textContent=(y<0||y>H)?'Off the map':fmtLL(e.latlng.lng,y)});
+function scale(){const z=map.getZoom(),c=map.getCenter();const lat=toLL(0,-c.lat).lat;
+  let miPerScreenPx=MI_PER_PX/2**z;if(mode==='globe')miPerScreenPx*=Math.max(.05,Math.cos(rad(lat)));if(unit==='km')miPerScreenPx*=KM_PER_MI;
+  const target=miPerScreenPx*110;const p=10**Math.floor(Math.log10(target));const nice=[1,2,5,10].map(k=>k*p).filter(v=>v<=target).pop()||p;
+  $('stxt').textContent=`${nice.toLocaleString()} ${unit}${mode==='globe'?' (east-west, here)':''}`;$('sbar').style.width=(nice/miPerScreenPx)+'px';
+  $('map').classList.toggle('pix',z>=1)}
+map.on('zoomend moveend',scale);scale();
+window.addEventListener('resize',()=>{fit()});
+}
+</script>
+</body>
+</html>
