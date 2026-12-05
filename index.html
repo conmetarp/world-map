@@ -6,7 +6,7 @@
 <title>Varo · Parallax World Map</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;500;600&family=Cormorant+SC:wght@700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a working atlas, quiet chrome so the hand-drawn world stays the star
    IDEA: a surveyor's chart table: the map fills the sheet, instruments float on it
@@ -35,9 +35,20 @@ h1{font:600 22px/1.05 'Barlow Condensed',Barlow,sans-serif;margin:0;letter-spaci
 .seg button[aria-pressed=true],.mode button[aria-pressed=true]{border-color:var(--acc);background:var(--accs);box-shadow:inset 0 0 0 1px var(--acc)}
 .seg button small{display:block;color:var(--mute);font-size:12px}
 .seg .wide{grid-column:span 2}
-#lblbtn{width:100%;margin-top:6px;min-height:34px;text-align:center;font-size:13px}
-#lblbtn::before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;border:1.5px solid var(--mute);margin-right:8px;vertical-align:-1px}
-#lblbtn[aria-pressed=true]{border-color:var(--acc);background:var(--accs)}#lblbtn[aria-pressed=true]::before{background:var(--acc);border-color:var(--acc)}
+.tgl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.tgl .btn{min-height:34px;text-align:center;font-size:13px}
+.tgl .btn::before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;border:1.5px solid var(--mute);margin-right:8px;vertical-align:-1px}
+.tgl .btn[aria-pressed=true]{border-color:var(--acc);background:var(--accs)}.tgl .btn[aria-pressed=true]::before{background:var(--acc);border-color:var(--acc)}
+.nl{position:absolute;left:0;top:0;white-space:nowrap;line-height:1;pointer-events:none;font-family:'Cormorant SC',Georgia,serif;font-weight:700;text-transform:uppercase;
+ color:#2b2219;text-shadow:0 0 2px rgba(255,255,255,.9),0 0 5px rgba(255,255,255,.7)}
+.ct{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;white-space:nowrap;transform:translate(-5px,-50%);pointer-events:none;
+ font:600 12px Barlow,sans-serif;color:#1d1a16;text-shadow:0 0 2px #fff,0 0 4px #fff}
+.ct b{width:8px;height:8px;border-radius:50%;background:#fff;border:2px solid #1d1a16;flex:none}
+.ct.cap b{width:12px;height:12px;background:#1d1a16;border:2px solid #fff;box-shadow:0 0 0 1px #1d1a16;position:relative}
+.ct.cap b::after{content:'';position:absolute;inset:2px;border-radius:50%;background:#fff}
+.ct.cap{font-weight:700;font-size:13px;transform:translate(-7px,-50%)}
+#map.zt .ct:not(.cap){display:none}
+#map.nonat .nl,#map.nonat .ct,#map.nonat .natc{display:none}
 .pn{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;transform-origin:center;line-height:1;opacity:.78;
  text-shadow:0 0 2px rgba(255,255,255,.55),0 0 4px rgba(255,255,255,.35);color:#5b5246;font-family:Barlow,sans-serif;font-size:calc(var(--ls,1)*12px)}
 .pn.continent{font:600 calc(var(--ls,1)*26px) 'Barlow Condensed',Barlow,sans-serif;letter-spacing:calc(var(--ls,1)*6px);text-transform:uppercase;color:#5e5141}
@@ -142,7 +153,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
       <button data-l="resources-plain">Res. plain<small>On plain map</small></button>
       <button data-l="height" class="wide">Elevation<small>Height & sea depth</small></button>
     </div>
-    <button id="lblbtn" class="btn" aria-pressed="true">Place names</button>
+    <div class="tgl"><button id="lblbtn" class="btn" aria-pressed="true">Place names</button><button id="natbtn" class="btn" aria-pressed="true">Nations</button></div>
     </div>
   </section>
   <section id="meas" class="card">
@@ -269,6 +280,43 @@ const nameZoom=()=>{const r=W*2**map.getZoom()/1440*Math.min(1,innerWidth/1100)*
   $('map').classList.toggle('zl',r<.85);$('map').classList.toggle('zt',r<.5);requestAnimationFrame(spreadNames)};
 map.on('zoomend',nameZoom);addEventListener('resize',nameZoom);nameZoom();
 if(document.fonts)document.fonts.ready.then(spreadNames);
+// ---- nations (published from the private nations editor; grid 1440x683, sparse run-length rows)
+
+const natG=L.layerGroup().addTo(map);let natData=null,natOv=[];
+const NatOverlay=L.ImageOverlay.extend({_initImage(){const c=this._image=document.createElement('canvas');c.width=2880;c.height=1366;
+  L.DomUtil.addClass(c,'leaflet-image-layer natc');if(this._zoomAnimated)L.DomUtil.addClass(c,'leaflet-zoom-animated');c.style.pointerEvents='none'}});
+function natRender(d){const GW=1440,GH=683,TS=2,ns=d.nations||[],idx={};ns.forEach((n,i)=>idx[n.id]=i+1);const g=d.grid||{},m2=(g.ids||[]).map(id=>idx[id]||0);
+  const grid=new Uint16Array(GW*GH),claim=new Uint16Array(GW*GH);
+  const rd=(rows,arr,f)=>Object.entries(rows||{}).forEach(([yk,r])=>{const y=+yk;if(!(y>=0&&y<GH)||!r)return;let x=0;String(r).split(',').forEach(t=>{const p=t.indexOf(':'),o=parseInt(t.slice(0,p),36),n=parseInt(t.slice(p+1),36),v=f(o);for(let k=0;k<n&&x<GW;k++)arr[y*GW+x++]=v})});
+  rd(g.rows,grid,o=>o?m2[o-1]||0:0);rd(g.claims,claim,o=>{if(!o)return 0;const k=m2[(o>>1)-1]||0;return k?(k<<1)|(o&1):0});
+  const hx=h=>/^#[0-9a-f]{6}$/i.test(h)?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)):[128,128,128];
+  const cols=ns.map(n=>[...hx(n.color),Math.round((+n.op||38)*2.55)]);
+  const cv=document.createElement('canvas');cv.width=GW*TS;cv.height=GH*TS;const cx=cv.getContext('2d'),CW=GW*TS,img=cx.createImageData(CW,GH*TS),dd=img.data;
+  const put=(i,c,a)=>{dd[i]=c[0];dd[i+1]=c[1];dd[i+2]=c[2];dd[i+3]=a};
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const j=y*GW+x,o=grid[j],cl=claim[j];if(!o&&!cl)continue;
+    const c=o?cols[o-1]:null,jl=x>0?j-1:j+GW-1,jr=x<GW-1?j+1:j-GW+1,ju=y>0?j-GW:j,jd=y<GH-1?j+GW:j,sc=cl?cols[(cl>>1)-1]:null,occ=cl&1;
+    for(let sy=0;sy<TS;sy++)for(let sx=0;sx<TS;sx++){const X=x*TS+sx,Y=y*TS+sy,i=(Y*CW+X)*4;
+      const edge=o&&((sx===0&&grid[jl]!==o)||(sx===TS-1&&grid[jr]!==o)||(sy===0&&grid[ju]!==o)||(sy===TS-1&&grid[jd]!==o));
+      if(sc){const fr=occ&&((sx===0&&claim[jl]!==cl)||(sx===TS-1&&claim[jr]!==cl)||(sy===0&&claim[ju]!==cl)||(sy===TS-1&&claim[jd]!==cl));
+        if(fr){put(i,[sc[0]*.5,sc[1]*.5,sc[2]*.5],240);continue}if((X+Y)%8<(occ?4:2)){put(i,sc,occ?215:200);continue}}
+      if(!c)continue;if(edge)put(i,[c[0]*.55,c[1]*.55,c[2]*.55],235);else put(i,c,c[3])}}
+  cx.putImageData(img,0,0);
+  natOv.forEach(o=>o.remove());natOv=[-1,0,1].map(i=>new NatOverlay('',[[-H,i*W],[0,(i+1)*W]],{interactive:false}).addTo(map));
+  natOv.forEach(o=>{const c=o._image;if(c)c.getContext('2d').drawImage(cv,0,0)});natMarks()}
+function natMarks(){natG.clearLayers();if(!natData)return;const k=2**map.getZoom()*4;
+  (natData.nations||[]).forEach(n=>{const lb=n.label||{};const txt=lb.style==='title'?n.name:String(n.name).toUpperCase();
+    const fs=(+lb.size||22)*Math.min(1,Math.max(.55,k/1.1));
+    [-1,0,1].forEach(i=>{L.marker([-lb.y*4,lb.x*4+i*W],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],
+      html:`<span class="nl" data-nspan="${+lb.span||0}" style="font-size:${fs.toFixed(1)}px;transform:translate(-50%,-50%) rotate(${+lb.a||0}deg)">${esc(txt)}</span>`})}).addTo(natG);
+      (n.cities||[]).forEach(c=>L.marker([-c.y*4,c.x*4+i*W],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],
+        html:`<span class="ct${c.cap?' cap':''}"><b></b>${esc(c.name)}</span>`})}).addTo(natG))})});
+  requestAnimationFrame(()=>{document.querySelectorAll('.nl').forEach(el=>{const sp=+el.dataset.nspan,fs=parseFloat(el.style.fontSize);let ls=fs*.12;
+    if(sp>0){const w=el.offsetWidth,n=el.textContent.length;ls=Math.max(fs*.05,Math.min(fs*1.2,(sp*k-w)/Math.max(1,n-1)))}el.style.letterSpacing=ls+'px';el.style.paddingLeft=ls+'px'})})}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+fetch('nations.json').then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.nations)&&d.nations.length){natData=d;natRender(d)}else $('natbtn').hidden=true}).catch(()=>{$('natbtn').hidden=true});
+function setNats(on){$('natbtn').setAttribute('aria-pressed',on);$('map').classList.toggle('nonat',!on);store.set('nats',on?'1':'0')}
+$('natbtn').onclick=()=>setNats($('natbtn').getAttribute('aria-pressed')!=='true');setNats(store.get('nats')!=='0');
+map.on('zoomend',natMarks);
 // ---- layers, 3 copies so the world wraps east-west
 const cache={};let overlays=[],cur=null;
 async function getURL(k){
