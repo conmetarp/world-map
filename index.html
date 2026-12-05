@@ -31,6 +31,25 @@ h1{font:600 22px/1.05 'Barlow Condensed',Barlow,sans-serif;margin:0;letter-spaci
 .seg button[aria-pressed=true],.mode button[aria-pressed=true]{border-color:var(--acc);background:var(--accs);box-shadow:inset 0 0 0 1px var(--acc)}
 .seg button small{display:block;color:var(--mute);font-size:12px}
 .seg .wide{grid-column:span 2}
+#lblbtn{width:100%;margin-top:6px;min-height:34px;text-align:center;font-size:13px}
+#lblbtn::before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;border:1.5px solid var(--mute);margin-right:8px;vertical-align:-1px}
+#lblbtn[aria-pressed=true]{border-color:var(--acc);background:var(--accs)}#lblbtn[aria-pressed=true]::before{background:var(--acc);border-color:var(--acc)}
+.pn{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;transform-origin:center;line-height:1;
+ text-shadow:0 0 2px #fff,0 0 3px #fff,0 0 5px rgba(255,255,255,.85);color:#2a2116;font-family:Barlow,sans-serif}
+.pn.continent{font:600 26px 'Barlow Condensed',Barlow,sans-serif;letter-spacing:6px;text-transform:uppercase;color:#3b2a18}
+.pn.region,.pn.isle-big{font:600 16px 'Barlow Condensed',Barlow,sans-serif;letter-spacing:3px;text-transform:uppercase;color:#4a3520}
+.pn.ocean{font:italic 500 22px Barlow,sans-serif;letter-spacing:4px;color:#1d3f78;text-shadow:0 0 3px rgba(255,255,255,.6)}
+.pn.sea{font:italic 500 16px Barlow,sans-serif;letter-spacing:2px;color:#1d3f78;text-shadow:0 0 3px rgba(255,255,255,.6)}
+.pn.sea-s{font:italic 500 13px Barlow,sans-serif;color:#1d3f78}
+.pn.range{font:600 12px 'Barlow Condensed',Barlow,sans-serif;letter-spacing:2.5px;text-transform:uppercase;color:#6b3b12}
+.pn.plain{font:italic 500 13px Barlow,sans-serif;letter-spacing:1.5px;color:#4b4a1c}
+.pn.lake,.pn.river{font:italic 500 12px Barlow,sans-serif;color:#1f4f9a}.pn.river{font-size:11px}
+.pn.isles{font:500 12px Barlow,sans-serif;color:#24303f}.pn.isle{font:500 11px Barlow,sans-serif;color:#24303f}
+#map.zl .pn.river,#map.zl .pn.isle,#map.zl .pn.sea-s,#map.zl .pn.lake{display:none}
+#map.zl .pn.continent{font-size:20px;letter-spacing:4px}#map.zl .pn.ocean{font-size:18px}
+#map.zm .pn.continent{font-size:34px;letter-spacing:9px}#map.zm .pn.region,#map.zm .pn.isle-big{font-size:20px}#map.zm .pn.range{font-size:14px}
+#map.zm .pn.plain,#map.zm .pn.isles,#map.zm .pn.lake{font-size:15px}#map.zm .pn.river{font-size:13px}
+#map.nolbl .pn{display:none}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #meas{padding:12px 14px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -119,6 +138,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
       <button data-l="resources-plain">Res. plain<small>On plain map</small></button>
       <button data-l="height" class="wide">Elevation<small>Height & sea depth</small></button>
     </div>
+    <button id="lblbtn" class="btn" aria-pressed="true">Place names</button>
   </section>
   <section id="meas" class="card">
     <div class="mhead">
@@ -200,7 +220,7 @@ function fmtLL(x,y){let {lat,lon}=toLL(x,y);lon=((lon+180)%360+360)%360-180;
 const BIOMES=[['#fbe79f','Hot desert'],['#d2d082','Savanna'],['#c8d68f','Grassland'],['#b6d95d','Tropical seasonal forest'],
  ['#7dcb35','Tropical rainforest'],['#29bc56','Temperate deciduous forest'],['#409c43','Temperate rainforest'],['#0b9131','Wetland'],
  ['#4b6b32','Taiga (boreal forest)'],['#96784b','Tundra'],['#d5e7eb','Glacier'],['#eef6fc','Ice cap'],
- ['#90ace0','Lake'],['#8ba4ca','Shallow sea (continental shelf)'],['#6b8bbc','Deep ocean'],['#f2f4f7','Sea ice (floes)']];
+ ['#90ace0','Lake'],['#8ba4ca','Shallow sea (continental shelf)'],['#6b8bbc','Deep ocean'],['#d4e0ee','Sea ice (floes)']];
 $('bsw').innerHTML=BIOMES.map(([c,n])=>`<li><i style="background:${c}"></i>${n}</li>`).join('');
 // ---- elevation key (same colour ramps as the height map generator)
 const LAND_STOPS=[[0,[112,160,96]],[100,[140,180,104]],[300,[184,202,124]],[600,[222,214,146]],[1000,[214,180,118]],[1500,[190,146,96]],
@@ -225,6 +245,16 @@ async function loadElev(){try{const bl=await (await fetch('elev-data.png')).blob
 function elevAt(x,y){if(!elev)return null;const gx=((Math.floor(x/W*EW)%EW)+EW)%EW,gy=Math.min(EH-1,Math.max(0,Math.floor(y/H*EH)));return elev[gy*EW+gx]}
 function fmtElev(v){if(v===null)return '';const m=Math.abs(v),ft=m*FT,r=n=>(n>=1000?Math.round(n/10)*10:Math.round(n)).toLocaleString();
   const a=unit==='mi'?`${r(ft)} ft (${r(m)} m)`:`${r(m)} m (${r(ft)} ft)`;return v>=0?`  ·  Height ${a}`:`  ·  Depth ${a}`}
+// ---- place names (positions in 1440-wide preview space; full map = x4)
+const NAMES=[["Vaskaria","continent",285,215,0],["Oruma","continent",372,408,0],["Marrenor","continent",1045,345,0],["Kethra","isle-big",1342,528,0],["Ilven Reach","region",992,178,0],["Cape Tavane","region",895,498,0],["Varnholm","isle-big",1150,132,0],["Skelda Isles","isles",290,90,0],["Frosthelm Isles","isles",905,82,0],["Meridian Ocean","ocean",705,210,0],["Farwater Ocean","ocean",1425,300,0],["Northern Ice Sea","sea",700,40,0],["Southern Ice Sea","sea",300,640,0],["Sea of Varn","sea",1125,220,0],["Ostra Sound","sea-s",910,325,-42],["Hollow Bay","sea-s",333,331,0],["Calder Sea","sea",1085,505,0],["Greywall Mountains","range",137,240,-83],["Corrin Range","range",197,232,78],["Barrow Hills","range",413,232,82],["Tesk Mountains","range",291,440,79],["Crown Mountains","range",958,284,-4],["Lesser Crown","range",1112,294,0],["Skarn Fells","range",795,215,84],["Rift Heights","range",940,240,-88],["Ashfall Range","range",1262,247,-22],["Bastion Scarp","range",958,512,-50],["Whitehorn Range","range",1360,563,30],["Amber Plains","plain",225,297,0],["Sere Plateau","plain",262,250,0],["Ochre Downs","plain",345,385,0],["Morrow Plateau","plain",432,478,0],["Kharsa Desert","plain",948,362,0],["Calamar Plains","plain",1180,322,0],["Fenmire Basin","plain",1128,402,0],["Lake Ostra","lake",890,226,-62],["Lake Iselle","lake",406,440,0],["Ambren Isles","isles",485,352,0],["Lantern Isles","isles",690,582,0],["Merrow Keys","isles",1010,566,0],["Calder Arc","isles",1222,470,30],["Windbreak Isles","isles",1262,200,-22],["Orrin Isles","isles",1335,372,0],["Tallow Isles","isles",360,592,0],["Brannoch","isle",200,512,0],["Pellam","isle",535,550,0],["Solace","isle",596,286,0],["Ember Isle","isle",655,404,0],["Gull Rock","isle",607,140,0],["Little Ember","isle",765,448,0],["Twinwatch Isles","isles",18,455,0],["Silvermere River","river",1052,412,-12],["Skarn River","river",816,175,-75],["Tavan River","river",934,462,-75],["Oldwater River","river",1084,346,75],["Vask River","river",197,212,42],["Dunewater River","river",989,410,-69],["Sorrel River","river",905,463,58],["Crownrun River","river",993,312,-32],["Fen River","river",1136,370,-26],["Barrow River","river",407,230,-54],["Ostrel River","river",956,257,0],["Amberlin River","river",256,292,-75],["Calam River","river",1175,346,-35],["Ochre River","river",318,430,3],["Isel River","river",436,433,-25],["Greyrun River","river",155,218,-1]];
+const nameG=L.layerGroup().addTo(map);
+NAMES.forEach(([n,t,x,y,a])=>[-1,0,1].forEach(i=>L.marker([-y*4,x*4+i*W],{interactive:false,keyboard:false,
+  icon:L.divIcon({className:'',iconSize:[0,0],html:`<span class="pn ${t}" style="transform:translate(-50%,-50%) rotate(${a}deg)">${n}</span>`})}).addTo(nameG)));
+function setNames(on){$('lblbtn').setAttribute('aria-pressed',on);$('map').classList.toggle('nolbl',!on);store.set('names',on?'1':'0')}
+$('lblbtn').onclick=()=>setNames($('lblbtn').getAttribute('aria-pressed')!=='true');
+setNames(store.get('names')!=='0');
+const nameZoom=()=>{const z=map.getZoom();$('map').classList.toggle('zl',z<-1.6);$('map').classList.toggle('zm',z>=-.5)};
+map.on('zoomend',nameZoom);nameZoom();
 // ---- layers, 3 copies so the world wraps east-west
 const cache={};let overlays=[],cur=null;
 async function getURL(k){
