@@ -52,6 +52,7 @@ h1{font:600 22px/1.05 'Barlow Condensed',Barlow,sans-serif;margin:0;letter-spaci
 #map.nonat .nl,#map.nonat .ct,#map.nonat .natc{display:none}
 #map.onnat{cursor:pointer}#map.measuring.onnat{cursor:crosshair}
 .ncard b{display:flex;align-items:center;gap:8px;font:600 17px 'Barlow Condensed',Barlow,sans-serif;margin-bottom:6px}.ncard b i{width:12px;height:12px;border-radius:2px;border:1px solid rgba(0,0,0,.3)}
+.ncard .nflag{display:block;max-width:100%;max-height:110px;margin:0 auto 8px;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 2px 6px rgba(0,0,0,.35)}
 .ncard dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:12.5px}.ncard dt{color:var(--mute)}.ncard dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.npop .leaflet-popup-content{min-width:180px}
 .pn{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;transform-origin:center;line-height:1;opacity:.78;
  text-shadow:0 0 2px rgba(255,255,255,.55),0 0 4px rgba(255,255,255,.35);color:#5b5246;font-family:Barlow,sans-serif;font-size:calc(var(--ls,1)*12px)}
@@ -397,7 +398,8 @@ function natCard(n){const cap=(n.cities||[]).find(c=>c.cap),a=n.area_mi2||0,km=u
   const rows=[['Capital',cap?esc(cap.name):'–'],['Land area',area]];
   if(n.pop)rows.push(['Population',fmtN(+n.pop)]);if(n.gdp)rows.push(['GDP','$'+(+n.gdp>=1000?(n.gdp/1000).toFixed(2)+' trillion':(+n.gdp).toLocaleString()+' billion')]);
   if(n.pop&&n.gdp)rows.push(['GDP per capita','$'+Math.round(n.gdp*1e9/n.pop).toLocaleString()]);
-  return `<div class="ncard"><b><i style="background:${esc(n.color)}"></i>${esc(n.name)}</b><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`}
+  const fl=typeof n.flag==='string'&&/^flags\/[\w-]+\.(webp|png)$/.test(n.flag)?`<img class="nflag" src="${n.flag}" alt="Flag of ${esc(n.name)}">`:'';
+  return `<div class="ncard">${fl}<b><i style="background:${esc(n.color)}"></i>${esc(n.name)}</b><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`}
 map.on('mousemove',e=>{if(measuring||!natData||$('map').classList.contains('nonat')){setHov(0);return}setHov(natAt(e.latlng.lng,-e.latlng.lat))});
 map.on('mouseout',()=>setHov(0));
 map.on('click',e=>{if(measuring||!natData||$('map').classList.contains('nonat'))return;const k=natAt(e.latlng.lng,-e.latlng.lat);
