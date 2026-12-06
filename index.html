@@ -41,14 +41,14 @@ h1{font:600 22px/1.05 'Barlow Condensed',Barlow,sans-serif;margin:0;letter-spaci
 .tgl .btn::before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;border:1.5px solid var(--mute);margin-right:8px;vertical-align:-1px}
 .tgl .btn[aria-pressed=true]{border-color:var(--acc);background:var(--accs)}.tgl .btn[aria-pressed=true]::before{background:var(--acc);border-color:var(--acc)}
 .nl{position:absolute;left:0;top:0;white-space:nowrap;line-height:1;pointer-events:none;font-family:'Cormorant SC',Georgia,serif;font-weight:700;text-transform:uppercase;
- color:#2b2219;text-shadow:0 0 2px rgba(255,255,255,.9),0 0 5px rgba(255,255,255,.7)}
+ color:#1a140e;opacity:1;text-shadow:0 0 1.5px #fff,0 0 3px #fff}
 .ct{position:absolute;left:0;top:0;display:flex;align-items:center;gap:.33em;white-space:nowrap;transform:translate(-.42em,-50%);pointer-events:none;
  font:600 calc(var(--cs,1)*12px) Barlow,sans-serif;color:#1d1a16;text-shadow:0 0 2px #fff,0 0 4px #fff}
 .ct b{width:.67em;height:.67em;border-radius:50%;background:#fff;border:.17em solid #1d1a16;flex:none}
 .ct.cap b{width:.92em;height:.92em;background:#1d1a16;border:.15em solid #fff;box-shadow:0 0 0 .08em #1d1a16;position:relative}
 .ct.cap b::after{content:'';position:absolute;inset:.15em;border-radius:50%;background:#fff}
 .ct.cap{font-weight:700;font-size:calc(var(--cs,1)*13px);transform:translate(-.55em,-50%)}
-#map.zc .ct{display:none}#map.zcm .ct:not(.cap){display:none}.dc{visibility:hidden}
+#map.zc .ct{display:none}#map:not(.zc) .nl{display:none}#map.zcm .ct:not(.cap){display:none}.dc{visibility:hidden}
 #map.nonat .nl,#map.nonat .ct,#map.nonat .natc{display:none}
 #map.onnat{cursor:pointer}#map.measuring.onnat{cursor:crosshair}
 .ncard b{display:flex;align-items:center;gap:8px;font:600 17px 'Barlow Condensed',Barlow,sans-serif;margin-bottom:6px}.ncard b i{width:12px;height:12px;border-radius:2px;border:1px solid rgba(0,0,0,.3)}
@@ -352,7 +352,7 @@ setNames(store.get('names')!=='0');
 // web-map style labels: text keeps one readable size; detail is revealed as you zoom in (capitals before towns,
 // big features before small ones), and labels that would collide are hidden by priority (declutter)
 const nameZoom=()=>{const k=2**map.getZoom()*4,m=$('map'),ph=innerWidth<=600;m.style.setProperty('--ls',ph?'.68':'.8');m.style.setProperty('--cs',ph?'.9':'1');
-  m.classList.toggle('zl',k<1.6);m.classList.toggle('zt',k<.7);m.classList.toggle('zx',false);m.classList.toggle('zc',k<.7);m.classList.toggle('zcm',k<2.2);
+  m.classList.toggle('zl',k<1.6);m.classList.toggle('zt',k<.7);m.classList.toggle('zx',false);m.classList.toggle('zc',k<1.6);m.classList.toggle('zcm',k<2.2);
   requestAnimationFrame(()=>{spreadNames();declutter()})};
 const PRI=[['.nl',0],['.ct.cap',1],['.pn.continent',2],['.pn.ocean',3],['.pn.region',4],['.pn.isle-big',4],['.pn.sea',5],['.pn.range',6],['.ct:not(.cap)',7],
   ['.pn.plain',8],['.pn.lake',9],['.pn.isles',10],['.pn.sea-s',11],['.pn.isle',12],['.pn.river',13]];
@@ -436,8 +436,7 @@ function natMarks(){natG.clearLayers();if(!natData)return;const k=2**map.getZoom
       html:`<span class="nl" data-nspan="${+lb.span||0}" style="font-size:${fs.toFixed(1)}px;transform:translate(-50%,-50%) rotate(${+lb.a||0}deg)">${esc(txt)}</span>`})}).addTo(natG);
       (n.cities||[]).forEach(c=>L.marker([-c.y*4,c.x*4+i*W],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],
         html:`<span class="ct${c.cap?' cap':''}"><b></b>${esc(c.name)}</span>`})}).addTo(natG))})});
-  requestAnimationFrame(()=>{document.querySelectorAll('.nl').forEach(el=>{const sp=+el.dataset.nspan,fs=parseFloat(el.style.fontSize);let ls=fs*.12;
-    if(sp>0){const w=el.offsetWidth,n=el.textContent.length;ls=Math.max(fs*.05,Math.min(fs*1.2,(sp*k-w)/Math.max(1,n-1)))}el.style.letterSpacing=ls+'px';el.style.paddingLeft=ls+'px'})})}
+  requestAnimationFrame(()=>{document.querySelectorAll('.nl').forEach(el=>{const sp=+el.dataset.nspan,fs=parseFloat(el.style.fontSize);const ls=fs*.18;el.style.letterSpacing=ls+'px';el.style.paddingLeft=ls+'px'})})}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function natKey(d){const fm=v=>v>=1e6?(v/1e6).toFixed(2)+'M':Math.round(v).toLocaleString();
   const rows=[...d.nations].sort((a,b)=>(b.area_mi2||0)-(a.area_mi2||0)).map(n=>{const cap=(n.cities||[]).find(c=>c.cap);const a=n.area_mi2||0;
