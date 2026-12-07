@@ -109,13 +109,14 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #coord,#scale{padding:6px 10px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #sbar{height:6px;border:2px solid var(--ink);border-top:0;margin-top:3px}
 #legend{position:absolute;z-index:1000;right:12px;bottom:12px;max-width:min(860px,calc(100% - 24px));padding:8px;display:none}
-#legend.r,#legend.b,#legend.h{display:block}#legend.h{width:min(620px,calc(100% - 24px))}
+#legend.r,#legend.b,#legend.h,#legend.t{display:block}#legend.h,#legend.t{width:min(620px,calc(100% - 24px))}
 #legend.b{width:min(660px,calc(100% - 24px))}#legend.r{width:auto}
 #legend .scroll{overflow-x:auto}
 #legend img{display:block;height:128px;border-radius:6px}
 #legend{max-height:calc(100% - 24px);overflow:auto}
 #legend h2{font:600 13px Barlow,sans-serif;color:var(--mute);margin:4px 6px 6px}
-#rkey,#bkey,#hkey{display:none}#legend.r #rkey,#legend.b #bkey,#legend.h #hkey{display:block}
+#rkey,#bkey,#hkey,#tkey{display:none}#legend.r #rkey,#legend.b #bkey,#legend.h #hkey,#legend.t #tkey{display:block}
+.cur{display:flex;gap:16px;flex-wrap:wrap;margin:8px 10px 2px;font-size:12px}.cur span{display:inline-flex;align-items:center;gap:6px}.cur svg{flex:none}
 .hy{padding:0 14px 0 10px}.hbar{display:flex;height:16px;border-radius:3px;overflow:hidden;border:1px solid rgba(0,0,0,.18)}.hbar i{flex:1}
 .ht{position:relative;height:15px;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}.ht span{position:absolute;transform:translateX(-50%);top:1px}
 .ht.m{color:var(--ink);font-weight:600}.ht.f{color:var(--mute)}
@@ -143,7 +144,7 @@ h1{font-size:15px}.by{font-size:11px;margin:0 0 6px}#curl{font-size:11.5px}
 #laybtn,#minbtn{min-height:24px;min-width:26px;font-size:15px;border-radius:6px}
 .seg{grid-template-columns:repeat(3,1fr);gap:4px}.seg .wide{grid-column:auto}
 .seg button,.btn{font-size:12px;min-height:26px;padding:2px 5px;border-radius:6px}
-.seg button{text-align:center;line-height:1.1;white-space:nowrap;font-size:11.5px;padding:2px 3px}.seg button small{display:none}
+.seg button{text-align:center;line-height:1.1;white-space:nowrap;font-size:11.5px;padding:2px 3px}.seg button[data-l=temp]{font-size:10.5px;letter-spacing:-.1px}.seg button small{display:none}
 .tgl{gap:4px;margin-top:4px}.tgl .btn{min-height:24px;font-size:11.5px}.tgl .btn::before{width:8px;height:8px;margin-right:5px}
 #srch{gap:4px;margin:0 0 6px}#srch input{min-height:26px;font-size:12px;padding:2px 7px;border-radius:6px}#srch .btn{min-height:26px}
 #meas{padding:6px 9px}.mhead{margin:-2px 0 6px}.mhead h2{font-size:14px}#mini{font-size:12px}#meas.min .mhead{margin:-2px 0}
@@ -153,8 +154,8 @@ h1{font-size:15px}.by{font-size:11px;margin:0 0 6px}#curl{font-size:11.5px}
 #foot{left:8px;bottom:8px;gap:6px}#coord,#scale{padding:3px 7px;font-size:11px}#sbar{height:4px;border-width:1.5px}
 #keys{position:absolute;z-index:1000;right:8px;bottom:8px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:calc(100% - 16px);max-height:calc(100% - 110px)}
 #keys>details{position:static;max-width:100%;padding:3px 6px;overflow:auto;min-height:0}
-#legend{display:none;max-height:none}#legend.r,#legend.b,#legend.h{display:block}
-#legend[open].b{width:min(460px,100%)}#legend[open].h{width:min(440px,100%)}#legend[open].r{width:auto}#legend:not([open]){width:auto!important}
+#legend{display:none;max-height:none}#legend.r,#legend.b,#legend.h,#legend.t{display:block}
+#legend[open].b{width:min(460px,100%)}#legend[open].h,#legend[open].t{width:min(440px,100%)}#legend[open].r{width:auto}#legend:not([open]){width:auto!important}
 #keys summary{cursor:pointer;font-weight:600;font-size:12px;padding:2px 4px;min-height:22px;list-style-position:inside}
 #keys details[open] summary{margin-bottom:4px}
 #legend h2{font-size:11px;margin:2px 4px 4px}.sw{font-size:11px;gap:3px 10px;grid-template-columns:repeat(3,minmax(0,1fr))}.sw i{width:16px;height:11px}
@@ -207,7 +208,8 @@ h1{font-size:15px}.by{font-size:11px;margin:0 0 6px}#curl{font-size:11.5px}
       <button data-l="blank">Plain<small>Coasts & rivers</small></button>
       <button data-l="resources">Resources<small>On biomes</small></button>
       <button data-l="resources-plain">Res. plain<small>On plain map</small></button>
-      <button data-l="height" class="wide">Elevation<small>Height & sea depth</small></button>
+      <button data-l="height">Elevation<small>Height & sea depth</small></button>
+      <button data-l="temp">Temperature<small>Averages & currents</small></button>
     </div>
     <div class="tgl"><button id="lblbtn" class="btn" aria-pressed="true">Names</button><button id="natbtn" class="btn" aria-pressed="true">Nations</button><button id="gridbtn" class="btn" aria-pressed="false">Grid</button></div>
     </div>
@@ -264,6 +266,12 @@ h1{font-size:15px}.by{font-size:11px;margin:0 0 6px}#curl{font-size:11.5px}
     <div class="hrow"><div><p class="hsub">Ocean depth</p><div class="hy" id="hsea"></div></div><div style="flex:1.6"><p class="hsub">Land height</p><div class="hy" id="hland"></div></div></div>
     <p id="hnote">Dark numbers are metres, grey numbers feet. Values are a modelled guide: mountain belts follow the inferred plate margins, depths include shelves, ridges and trenches. Hover the map to read the height at any spot.</p>
   </div>
+  <div id="tkey">
+    <h2>Average annual temperature and ocean currents</h2>
+    <div class="hy" id="tbar"></div>
+    <div class="cur"><span><svg width="34" height="10" aria-hidden="true"><path d="M1 5H25" stroke="#d62e26" stroke-width="3"/><path d="M33 5l-9-4.5v9z" fill="#d62e26"/></svg>Warm current</span><span><svg width="34" height="10" aria-hidden="true"><path d="M1 5H25" stroke="#1c54c4" stroke-width="3"/><path d="M33 5l-9-4.5v9z" fill="#1c54c4"/></svg>Cold current</span></div>
+    <p id="tnote" class="hsub" style="margin:6px 10px 2px">Dark numbers are °C, grey numbers °F. Modelled from latitude, height, distance from the sea and ocean currents, and kept in line with the biome map. Thin lines mark every 5 °C; the bold line is 0 °C. Hover the map to read the average at any spot.</p>
+  </div>
   <div id="rkey">
     <h2>Resources</h2>
     <div class="scroll"><img src="legend.webp" alt="Resource map key: oil, gas, coal, iron, copper, gold and silver, bauxite, nickel group, uranium, rare earth elements, gemstones, potash, hydroelectric, geothermal, fishing grounds, solar potential, world-class deposits"></div>
@@ -279,7 +287,7 @@ const W=5760,H=2733;
 const MI_PER_PX=24901/5760, KM_PER_MI=1.609344;
 // Equirectangular assumption: full width = 360 deg of longitude, same px/deg vertically, map centred on the equator
 const PX_PER_DEG=W/360, CIRC_MI=W*MI_PER_PX, R_MI=CIRC_MI/(2*Math.PI);
-const LAYERS={biome:'biome.webp',blank:'blank.webp',resources:'res-biome.webp','resources-plain':'res-blank.webp',height:'height.webp'};
+const LAYERS={biome:'biome.webp',blank:'blank.webp',resources:'res-biome.webp','resources-plain':'res-blank.webp',height:'height.webp',temp:'temp.webp'};
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
@@ -322,6 +330,17 @@ function hkey(el,edges,st,depth){const n=edges.length-1;
   el.innerHTML=`<div class="hbar">${edges.slice(0,-1).map((e,i)=>`<i style="background:${lut(st,(e+edges[i+1])/2)}"></i>`).join('')}</div>
    <div class="ht m">${ticks(1)}</div><div class="ht f">${ticks(FT)}</div>`}
 hkey($('hsea'),[-9000,-6000,-4000,-2000,-1000,-200,0],SEA_STOPS);
+const T_STOPS=[[-40,[236,230,246]],[-30,[190,168,222]],[-20,[128,118,204]],[-10,[74,120,206]],[-3,[104,168,226]],[0,[150,208,236]],[5,[164,220,196]],[10,[196,228,150]],[15,[244,232,132]],[20,[250,198,96]],[25,[240,140,64]],[30,[206,64,48]],[35,[140,24,40]]];
+{const ed=[-40,-30,-20,-10,0,10,20,30],tc=v=>{let i=0;while(i<T_STOPS.length-2&&v>T_STOPS[i+1][0])i++;const [a,ca]=T_STOPS[i],[b,cb]=T_STOPS[i+1],t=Math.min(1,Math.max(0,(v-a)/(b-a)));return 'rgb('+ca.map((c,j)=>Math.round(c+(cb[j]-c)*t)).join(',')+')'};
+ const n=ed.length-1;$('tbar').innerHTML=`<div class="hbar">${ed.slice(0,-1).map((e,i)=>`<i style="background:linear-gradient(90deg,${tc(e)},${tc(ed[i+1])})"></i>`).join('')}</div>
+  <div class="ht m">${ed.map((e,i)=>`<span style="left:${i/n*100}%">${e}°</span>`).join('')}</div><div class="ht f">${ed.map((e,i)=>`<span style="left:${i/n*100}%">${Math.round(e*9/5+32)}°</span>`).join('')}</div>`}
+let tgrid=null;
+async function loadTemp(){if(tgrid)return;try{const bl=await (await fetch('temp-data.png')).blob();
+  const bm=await createImageBitmap(bl,{colorSpaceConversion:'none',premultiplyAlpha:'none'});const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;
+  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);const d=g.getImageData(0,0,bm.width,bm.height).data;
+  tgrid={w:bm.width,h:bm.height,v:new Float32Array(bm.width*bm.height)};for(let i=0;i<tgrid.v.length;i++)tgrid.v[i]=d[i*4]/2-60}catch(e){tgrid=null}}
+function tempAt(x,y){if(!tgrid||cur!=='temp')return '';const gx=((Math.floor(x/W*tgrid.w)%tgrid.w)+tgrid.w)%tgrid.w,gy=Math.min(tgrid.h-1,Math.max(0,Math.floor(y/H*tgrid.h)));
+  const c=tgrid.v[gy*tgrid.w+gx];return `  ·  Avg ${Math.round(c)} °C (${Math.round(c*9/5+32)} °F)`}
 hkey($('hland'),[0,200,500,1000,1500,2000,3000,4000,5500,7500],LAND_STOPS);
 // elevation grid for the cursor readout: 1440 wide, metres + 11000 packed into red (high byte) and green (low byte)
 let elev=null,EW=0,EH=0;
@@ -333,7 +352,7 @@ function elevAt(x,y){if(!elev)return null;const gx=((Math.floor(x/W*EW)%EW)+EW)%
 function elevTxt(v){if(v===null)return '';const m=Math.abs(v),ft=m*FT,r=n=>(n>=1000?Math.round(n/10)*10:Math.round(n)).toLocaleString();
   const a=unit==='mi'?`${r(ft)} ft (${r(m)} m)`:`${r(m)} m (${r(ft)} ft)`;return (v>=0?'Height ':'Depth ')+a}
 const fmtElev=v=>v===null?'':'  ·  '+elevTxt(v);
-const readAt=(x,y)=>{const b=biomeAt(x,y);return fmtLL(x,y)+(b?'  ·  '+b:'')+fmtElev(elevAt(x,y))};
+const readAt=(x,y)=>{const b=biomeAt(x,y);return fmtLL(x,y)+(b?'  ·  '+b:'')+fmtElev(elevAt(x,y))+tempAt(x,y)};
 // ---- place names (positions in 1440-wide preview space; full map = x4)
 const NAMES=[["Vaskaria","continent",284,240,0,175],["Oruma","continent",360,420,0,150],["Marrenor","continent",1090,365,0,230],["Kethra","isle-big",1335,570,0],["Ilven Reach","region",900,152,0,150],["Cape Tavane","region",884,497,0,130],["Varnholm","isle-big",1142,123,0],["Skelda Isles","isles",326,106,0],["Frosthelm Isles","isles",915,93,0],["Meridian Ocean","ocean",665,300,0,220],["Farwater Ocean","ocean",1416,300,0,200],["Northern Ice Sea","sea",665,40,0,200],["Southern Ice Sea","sea",300,640,0,180],["Sea of Varn","sea",1165,215,0,85],["Ostra Sound","sea-s",903,330,-42],["Hollow Bay","sea-s",319,329,0],["Calder Sea","sea",1034,502,0,150],["Greywall Mountains","range",131,227,-81],["Corrin Range","range",195,231,83],["Barrow Hills","range",415,234,87],["Tesk Mountains","range",298,458,77],["Crown Mountains","range",953,288,-1],["Lesser Crown","range",1112,300,-2],["Skarn Fells","range",795,215,83],["Rift Heights","range",940,238,-81],["Ashfall Range","range",1291,245,36],["Bastion Scarp","range",960,512,-48],["Whitehorn Range","range",1365,548,31],["Amber Plains","plain",200,298,0],["Sere Plateau","plain",250,264,0],["Ochre Downs","plain",330,385,0],["Morrow Plateau","plain",432,476,0],["Kharsa Desert","plain",961,395,0],["Calamar Plains","plain",1180,325,0],["Fenmire Basin","plain",1128,406,0],["Lake Ostra","lake",895,223,-62],["Lake Iselle","lake",405,446,0],["Ambren Isles","isles",474,342,0],["Lantern Isles","isles",682,580,0],["Merrow Keys","isles",1045,562,0],["Calder Arc","isles",1233,469,30],["Windbreak Isles","isles",1263,234,-25],["Orrin Isles","isles",1316,338,0],["Tallow Isles","isles",354,560,0],["Brannoch","isle",200,512,0],["Pellam","isle",535,550,0],["Solace","isle",596,286,0],["Ember Isle","isle",655,404,0],["Gull Rock","isle",607,140,0],["Little Ember","isle",765,448,0],["Twinwatch Isles","isles",43,452,0],["Silvermere River","river",1052,412,-12],["Skarn River","river",816,175,-75],["Tavan River","river",934,462,-75],["Oldwater River","river",1084,346,75],["Vask River","river",197,212,42],["Dunewater River","river",989,410,-69],["Sorrel River","river",905,463,58],["Crownrun River","river",993,312,-32],["Fen River","river",1136,370,-26],["Barrow River","river",407,230,-54],["Ostrel River","river",956,257,0],["Amberlin River","river",256,292,-75],["Calam River","river",1175,346,-35],["Ochre River","river",318,430,3],["Isel River","river",436,433,-25],["Greyrun River","river",155,218,-1]];
 const nameG=L.layerGroup().addTo(map);
@@ -370,7 +389,7 @@ if(document.fonts)document.fonts.ready.then(spreadNames);
 
 // ---- deep-zoom tiles (4x detail, public site only; the overview image stays underneath as fallback)
 map.createPane('hi').style.zIndex=405;map.createPane('natp').style.zIndex=420;map.getPane('hi').style.pointerEvents=map.getPane('natp').style.pointerEvents='none';
-const TDIR={biome:'biome',blank:'blank',resources:'res-biome','resources-plain':'res-blank',height:'height'},BLANKT='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const TDIR={biome:'biome',blank:'blank',resources:'res-biome','resources-plain':'res-blank',height:'height',temp:'temp'},BLANKT='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const WrapTiles=L.TileLayer.extend({getTileUrl(c){const nx=Math.round(W*2**c.z/720),ny=Math.ceil(H*2**c.z/720);if(c.y<0||c.y>=ny)return BLANKT;
   const x=((c.x%nx)+nx)%nx,k=`${c.z}/${x}_${c.y}`;if(this.options.have&&!this.options.have.has(k))return BLANKT;return `tiles/${this.options.dir}/${k}.webp`}});
 const tileOpt=o=>Object.assign({tileSize:720,minZoom:.5,maxZoom:3,minNativeZoom:1,maxNativeZoom:2,keepBuffer:1,updateWhenZooming:false,errorTileUrl:BLANKT},o);
@@ -456,11 +475,11 @@ async function getURL(k){
     $('load').textContent=`Loading map… ${(got/1048576).toFixed(1)}${total?' of '+(total/1048576).toFixed(1):''} MB`}
   return cache[k]=URL.createObjectURL(new Blob(parts,{type:'image/webp'}));
 }
-const LNAME={biome:'Biomes',blank:'Plain',resources:'Resources','resources-plain':'Res. plain',height:'Elevation'};
+const LNAME={biome:'Biomes',blank:'Plain',resources:'Resources','resources-plain':'Res. plain',height:'Elevation',temp:'Temperature'};
 async function setLayer(k){
-  if(!LAYERS[k])k='biome';cur=k;$('curl').textContent='Showing: '+LNAME[k];
+  if(!LAYERS[k])k='biome';cur=k;if(k==='temp')loadTemp();$('curl').textContent='Showing: '+LNAME[k];
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===k));
-  $('legend').classList.toggle('r',k.startsWith('resources'));$('legend').classList.toggle('h',k==='height');$('legend').classList.toggle('b',k==='biome'||k==='resources');
+  $('legend').classList.toggle('r',k.startsWith('resources'));$('legend').classList.toggle('h',k==='height');$('legend').classList.toggle('t',k==='temp');$('legend').classList.toggle('b',k==='biome'||k==='resources');
   store.set('layer',k);syncHash();
   if(!cache[k])$('load').hidden=false;
   let url;try{url=await getURL(k)}catch(e){$('load').textContent='Could not load this map layer. Try reloading.';return}
