@@ -330,7 +330,7 @@ function hkey(el,edges,st,depth){const n=edges.length-1;
   el.innerHTML=`<div class="hbar">${edges.slice(0,-1).map((e,i)=>`<i style="background:${lut(st,(e+edges[i+1])/2)}"></i>`).join('')}</div>
    <div class="ht m">${ticks(1)}</div><div class="ht f">${ticks(FT)}</div>`}
 hkey($('hsea'),[-9000,-6000,-4000,-2000,-1000,-200,0],SEA_STOPS);
-const T_STOPS=[[-40,[236,230,246]],[-30,[190,168,222]],[-20,[128,118,204]],[-10,[74,120,206]],[-3,[104,168,226]],[0,[150,208,236]],[5,[164,220,196]],[10,[196,228,150]],[15,[244,232,132]],[20,[250,198,96]],[25,[240,140,64]],[30,[206,64,48]],[35,[140,24,40]]];
+const T_STOPS=[[-40,[236,230,246]],[-30,[190,168,222]],[-20,[128,118,204]],[-10,[74,120,206]],[-3,[104,168,226]],[0,[150,208,236]],[5,[170,222,210]],[10,[192,228,172]],[15,[218,234,150]],[20,[242,228,130]],[25,[246,186,98]],[30,[228,116,66]],[35,[176,42,42]]];
 {const ed=[-40,-30,-20,-10,0,10,20,30],tc=v=>{let i=0;while(i<T_STOPS.length-2&&v>T_STOPS[i+1][0])i++;const [a,ca]=T_STOPS[i],[b,cb]=T_STOPS[i+1],t=Math.min(1,Math.max(0,(v-a)/(b-a)));return 'rgb('+ca.map((c,j)=>Math.round(c+(cb[j]-c)*t)).join(',')+')'};
  const n=ed.length-1;$('tbar').innerHTML=`<div class="hbar">${ed.slice(0,-1).map((e,i)=>`<i style="background:linear-gradient(90deg,${tc(e)},${tc(ed[i+1])})"></i>`).join('')}</div>
   <div class="ht m">${ed.map((e,i)=>`<span style="left:${i/n*100}%">${e}°</span>`).join('')}</div><div class="ht f">${ed.map((e,i)=>`<span style="left:${i/n*100}%">${Math.round(e*9/5+32)}°</span>`).join('')}</div>`}
